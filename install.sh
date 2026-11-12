@@ -111,23 +111,16 @@ link_path() {
   echo "$(format_home_path "$target")"$'\t'"-> $(format_home_path "$source")"
 }
 
-# find コマンド用のファイル名除外条件を生成
-build_skip_file_conditions() {
-  local conditions=""
-  for skip in "${SKIP_FILES[@]}"; do
-    conditions="${conditions}! -name '${skip}' "
-  done
-  echo "$conditions"
-}
+# find 用の除外条件。文字列に組み立てて未クォートで展開するとクォート文字が find にリテラルで渡り一致しないため、配列で持つ
+declare -a FIND_SKIP_FILE_CONDITIONS=()
+for skip in "${SKIP_FILES[@]}"; do
+  FIND_SKIP_FILE_CONDITIONS+=(! -name "${skip}")
+done
 
-# find コマンド用のディレクトリパス除外条件を生成
-build_skip_dir_path_conditions() {
-  local conditions=""
-  for skip in "${SKIP_DIRS[@]}"; do
-    conditions="${conditions}-not -path '*/${skip}/*' "
-  done
-  echo "$conditions"
-}
+declare -a FIND_SKIP_DIR_CONDITIONS=()
+for skip in "${SKIP_DIRS[@]}"; do
+  FIND_SKIP_DIR_CONDITIONS+=(-not -path "*/${skip}/*")
+done
 
 # 直下のドットファイルを ~/ に symlink する
 # ln コマンドのオプション
@@ -156,7 +149,7 @@ for dir in .??*/; do
   should_skip_dir "$dir" && continue
 
   # ディレクトリ構造を作成（SKIP_DIRS 配下は除外）
-  find "$dir" -type d $(build_skip_dir_path_conditions) -print0 |
+  find "$dir" -type d "${FIND_SKIP_DIR_CONDITIONS[@]}" -print0 |
     while IFS= read -r -d '' d; do
       should_skip_path "$d" && continue
       should_symlink_dir_path "$d" && continue
@@ -164,7 +157,7 @@ for dir in .??*/; do
     done
 
   # ファイルと symlink を symlink（SKIP_DIRS と SKIP_FILES の除外）
-  find "$dir" \( -type f -o -type l \) $(build_skip_dir_path_conditions) $(build_skip_file_conditions) -print0 |
+  find "$dir" \( -type f -o -type l \) "${FIND_SKIP_DIR_CONDITIONS[@]}" "${FIND_SKIP_FILE_CONDITIONS[@]}" -print0 |
     while IFS= read -r -d '' f; do
       should_skip_file "$f" && continue
       should_skip_path "$f" && continue
