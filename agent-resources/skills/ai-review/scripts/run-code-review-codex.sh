@@ -7,9 +7,12 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/code-review-target.sh"
+# shellcheck source=review-models.sh
+source "$SCRIPT_DIR/review-models.sh"
 
 MODEL_FLAG=""
 EFFORT_FLAG=""
+RISK="medium"
 KEEP_TEMP=false
 BASE_SEEN=false
 while (($#)); do
@@ -28,6 +31,11 @@ while (($#)); do
       EFFORT_FLAG="$2"
       shift 2
       ;;
+    --risk)
+      (($# >= 2)) || { echo "error: --risk requires a value" >&2; exit 2; }
+      RISK="$2"
+      shift 2
+      ;;
     --keep-temp)
       KEEP_TEMP=true
       shift
@@ -39,14 +47,15 @@ while (($#)); do
   esac
 done
 
+review_model_for codex "$RISK" || { echo "error: --risk must be medium or high" >&2; exit 2; }
 prepare_code_review_target || exit $?
 
 REVIEW_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-review.XXXXXX")"
 REVIEW_OUT="$REVIEW_DIR/review.md"
 REVIEW_JSON="$REVIEW_DIR/review.jsonl"
 REVIEW_ERR="$REVIEW_DIR/review.err"
-CODEX_REVIEW_MODEL="${MODEL_FLAG:-${CODEX_REVIEW_MODEL:-gpt-6.1-terra}}"
-CODEX_REVIEW_EFFORT="${EFFORT_FLAG:-${CODEX_REVIEW_EFFORT:-high}}"
+CODEX_REVIEW_MODEL="${MODEL_FLAG:-${CODEX_REVIEW_MODEL:-$REVIEW_DEFAULT_MODEL}}"
+CODEX_REVIEW_EFFORT="${EFFORT_FLAG:-${CODEX_REVIEW_EFFORT:-$REVIEW_DEFAULT_EFFORT}}"
 TEST_POLICY_FILE="$SCRIPT_DIR/../references/test-selection-policy.md"
 CHANGE_POLICY_FILE="$SCRIPT_DIR/../references/change-necessity-policy.md"
 # shellcheck source=review-trust.sh

@@ -46,7 +46,7 @@ plan: <plan.md の絶対パス>
 
 AI判断は、ユーザーが異論を持ちうるものを優先して示す。
 同じ対象の2回目以降の AI レビューでは、再レビューの理由と前回からの変更点も示す。
-reviewer / model / effort は `../../ai-review/references/reviewer-policy.md` に従って決める。
+reviewer と risk は `../../ai-review/references/reviewer-policy.md` に従って決め、model / effort は `../../ai-review/scripts/review-models.sh` の対応を示す。
 
 回答に応じて次を行う。
 

@@ -4,12 +4,13 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  run-plan-reviewer.sh --repo <absolute repo path> --reviewer <codex|claude> --prompt-file <review prompt file> [--model <model>] [--effort <effort>] [--keep-temp]
+  run-plan-reviewer.sh --repo <absolute repo path> --reviewer <codex|claude> --prompt-file <review prompt file> [--risk <medium|high>] [--model <model>] [--effort <effort>] [--keep-temp]
 
 Options:
   --repo         Absolute path to the repository being reviewed.
   --reviewer    Reviewer CLI to run: codex or claude.
   --prompt-file Review packet file to pass on stdin.
+  --risk        Review risk level: medium (default) or high. Selects the reviewer model and effort.
   --model       Override the reviewer model.
   --effort      Override the reviewer reasoning effort.
   --keep-temp   Keep the temporary output directory.
@@ -34,6 +35,7 @@ die() {
 repo=""
 reviewer=""
 prompt_file=""
+risk="medium"
 model=""
 effort=""
 keep_temp=false
@@ -41,6 +43,7 @@ keep_temp=false
 repo_seen=false
 reviewer_seen=false
 prompt_file_seen=false
+risk_seen=false
 model_seen=false
 effort_seen=false
 
@@ -86,6 +89,20 @@ while (($#)); do
       prompt_file="${1#--prompt-file=}"
       [[ -n "$prompt_file" ]] || die "--prompt-file requires a value"
       prompt_file_seen=true
+      shift
+      ;;
+    --risk)
+      "$risk_seen" && die "duplicate --risk"
+      (($# >= 2)) || die "--risk requires a value"
+      risk="$2"
+      risk_seen=true
+      shift 2
+      ;;
+    --risk=*)
+      "$risk_seen" && die "duplicate --risk"
+      risk="${1#--risk=}"
+      [[ -n "$risk" ]] || die "--risk requires a value"
+      risk_seen=true
       shift
       ;;
     --model)
@@ -151,6 +168,11 @@ case "$reviewer" in
   *) die "--reviewer must be codex or claude" ;;
 esac
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=review-models.sh
+source "$script_dir/review-models.sh"
+review_model_for "$reviewer" "$risk" || die "--risk must be medium or high"
+
 if ! command -v "$reviewer" >/dev/null 2>&1; then
   echo "BLOCKED: required reviewer CLI is unavailable: $reviewer" >&2
   exit 127
@@ -159,12 +181,12 @@ fi
 case "$reviewer" in
   codex)
     # this path runs a plain `codex exec` prompt review, not the `codex exec review` subcommand.
-    model="${model:-${CODEX_REVIEW_MODEL:-gpt-6.1-terra}}"
-    effort="${effort:-${CODEX_REVIEW_EFFORT:-high}}"
+    model="${model:-${CODEX_REVIEW_MODEL:-$REVIEW_DEFAULT_MODEL}}"
+    effort="${effort:-${CODEX_REVIEW_EFFORT:-$REVIEW_DEFAULT_EFFORT}}"
     ;;
   claude)
-    model="${model:-${CLAUDE_REVIEW_MODEL:-sonnet}}"
-    effort="${effort:-${CLAUDE_REVIEW_EFFORT:-high}}"
+    model="${model:-${CLAUDE_REVIEW_MODEL:-$REVIEW_DEFAULT_MODEL}}"
+    effort="${effort:-${CLAUDE_REVIEW_EFFORT:-$REVIEW_DEFAULT_EFFORT}}"
     ;;
 esac
 
@@ -174,7 +196,6 @@ review_out="$review_dir/review.md"
 review_err="$review_dir/review.err"
 review_events="$review_dir/review.jsonl"
 review_prompt="$review_dir/prompt.md"
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 change_policy_file="$script_dir/../references/change-necessity-policy.md"
 # shellcheck source=review-trust.sh
 source "$script_dir/review-trust.sh"

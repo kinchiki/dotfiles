@@ -44,7 +44,8 @@ description: >-
 
 ### Step 2: Select the reviewer
 
-`references/reviewer-policy.md` を読み、作成者の AI 系統と実際の対象から risk、reviewer、model、effort を決める。
+`references/reviewer-policy.md` を読み、作成者の AI 系統と実際の対象から risk と reviewer を決める。
+model と effort は wrapper が `--risk` から決めるため、このスキルでは決めない。
 作成者を会話、plan の metadata、または呼び出し元から特定できない場合は確認する。
 
 ### Step 3: Run the selected review
@@ -63,7 +64,7 @@ description: >-
 
 - mode と対象
 - risk 分類
-- reviewer、model、effort
+- reviewer、model、effort（wrapper の出力に含まれない場合は、risk に対応する値を `scripts/review-models.sh` で確認する）
 - `TRUSTED` / `UNTRUSTED` / `BLOCKED`
 - `[P1]` / `[P2]` / `[P3]` の指摘、または `No findings`
 - 呼び出し元が次に判断すべき対応

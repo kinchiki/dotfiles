@@ -18,8 +18,8 @@ code review と plan review で reviewer を選び、結果を扱うときに使
 - 通常の feature、bugfix、UI 挙動、API 隣接の変更は medium risk とする。
 - auth、billing、permission、データ削除、migration、security、本番データ、広範な refactor、影響範囲不明は high risk とする。
 - low risk を明示的にレビューする場合も、medium risk と同じ reviewer model を使う。
-- Codex reviewer のデフォルトは `gpt-6.1-terra` / `high`、high risk は `gpt-6.1-sol` / `high` とする。
-- Claude reviewer のデフォルトは `sonnet` / `high`、high risk は `opus` / `high` とする。
+- model と effort は、wrapper が `--risk medium|high` から決める。
+- reviewer、risk と model、effort の対応は `scripts/review-models.sh` を正とし、model 名を他のファイルに書かない。
 - risk は選択済み reviewer の model だけを変更し、reviewer の種類を変更しない。
 
 ## Consent and isolation

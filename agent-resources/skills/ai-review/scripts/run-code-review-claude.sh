@@ -5,12 +5,20 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/code-review-target.sh"
+# shellcheck source=review-models.sh
+source "$SCRIPT_DIR/review-models.sh"
 
 BASE_SEEN=false
+RISK="medium"
 while (($#)); do
   case "$1" in
     --base)
       review_base_argument "$@" || exit $?
+      shift 2
+      ;;
+    --risk)
+      (($# >= 2)) || { echo "error: --risk requires a value" >&2; exit 2; }
+      RISK="$2"
       shift 2
       ;;
     *)
@@ -20,8 +28,9 @@ while (($#)); do
   esac
 done
 
-CLAUDE_REVIEW_MODEL="${CLAUDE_REVIEW_MODEL:-sonnet}"
-CLAUDE_REVIEW_EFFORT="${CLAUDE_REVIEW_EFFORT:-high}"
+review_model_for claude "$RISK" || { echo "error: --risk must be medium or high" >&2; exit 2; }
+CLAUDE_REVIEW_MODEL="${CLAUDE_REVIEW_MODEL:-$REVIEW_DEFAULT_MODEL}"
+CLAUDE_REVIEW_EFFORT="${CLAUDE_REVIEW_EFFORT:-$REVIEW_DEFAULT_EFFORT}"
 TEST_POLICY_FILE="$SCRIPT_DIR/../references/test-selection-policy.md"
 CHANGE_POLICY_FILE="$SCRIPT_DIR/../references/change-necessity-policy.md"
 # shellcheck source=review-trust.sh
