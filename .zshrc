@@ -100,9 +100,12 @@ alias lld='ls -ldh .*'
 alias -g grep='grep -i'
 
 # 確認
-alias rm='rm -i'
-alias cp='cp -i'
-alias mv='mv -i'
+# AI エージェントの非対話シェルでは -i が確認待ちのまま何もせず終了するため定義しない
+if [[ -z "$CLAUDECODE" && -z "$CODEX_SANDBOX" ]]; then
+  alias rm='rm -i'
+  alias cp='cp -i'
+  alias mv='mv -i'
+fi
 
 # abridgement
 alias g=git
