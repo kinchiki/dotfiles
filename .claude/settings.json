@@ -45,14 +45,7 @@
       "mcp__notion__fetch",
       "mcp__notion__notion-fetch",
       "mcp__linear__get_issue",
-      "mcp__Sentry__get_issue_details",
-      "mcp__context7__get-library-docs",
-      "mcp__plugin_context7_context7__get-library-docs",
-      "mcp__github__list_pull_requests",
-      "mcp__github__get_me",
-      "mcp__github__search_pull_requests",
-      "mcp__github__search_repositories",
-      "mcp__github__pull_request_read"
+      "Read(~/src/dotfiles/**)"
     ],
     "deny": [
       "Bash(env:*)",
@@ -168,10 +161,9 @@
       "mcp__linear__list_issue_statuses"
     ],
     "additionalDirectories": [
-      "~/src/"
+      "~/src/work/"
     ]
   },
-  "hooks": {},
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh"
@@ -227,8 +219,7 @@
         "/dev/ttys",
         "/dev/ptmx",
         "/tmp",
-        "~/src/",
-        "~/.codex/",
+        "~/src/work/",
         "~/.local/share/mise/",
         "~/.local/state/mise/",
         "~/.config/mise/",
@@ -238,8 +229,7 @@
         "~/.docker/",
         "~/.config/gh/",
         "~/.local/share/aquaproj-aqua/",
-        "~/.cache/trivy/",
-        "~/.claude/skills/"
+        "~/.cache/trivy/"
       ],
       "denyWrite": [
         "/etc"
