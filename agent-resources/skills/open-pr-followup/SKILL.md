@@ -33,7 +33,7 @@ PR を作成し、初回の CI と AI レビューを確認して、必要な fo
 
 - PR 作成だけなら `open-pr` で止める。
 - dirty tree は `commit-changes` に引き渡す。
-- follow-up 修正 (review 指摘・CI 失敗) の commit は、実行前にユーザー確認を取る。
+- follow-up 修正 (review 指摘・CI 失敗) の local commit は確認なしで作り、push の前にユーザー確認を取る。
 - review 指摘や CI failure を直した後に手動 verification が必要なら、commit / push 前に run / skip をユーザー確認で決める。
 - push と GitHub writeback は確認ポイントを守る。
 - concrete PR が必要。
@@ -65,7 +65,7 @@ AI review が検出できなくても CI inspection は続ける。
 
 CI failure がある場合は `gh-fix-ci` に委譲する。`gh-fix-ci` が使えない環境では、`gh run view <run-id> --log-failed` で失敗ログを読み、同じ確認ポイントを守って orchestrator が修正する。
 Actionable review comments がある場合は `address-pr-comments` 優先、または `gh-address-comments` に委譲する。
-委譲先には、修正後の commit を実行する前にユーザー確認を取り、`../ai-review/references/test-selection-policy.md` を適用するよう指示する。
+委譲先には、push と GitHub writeback の前にユーザー確認を取り、`../ai-review/references/test-selection-policy.md` を適用するよう指示する。
 review 対応の委譲先には、`../ai-review/references/change-necessity-policy.md` の本文を渡し、指摘への対応要否の判断に適用するよう指示する。
 review lane が `address-pr-comments` 以外の場合は、PR description 更新まで完了したか確認する。
 review lane が PR description 更新を扱わない場合は、`update-pr-description` を追加で実行する。
