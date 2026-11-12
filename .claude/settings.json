@@ -1,8 +1,5 @@
 {
   "syncClaudeAiSkills": false,
-  "env": {
-    "ENABLE_TOOL_SEARCH": "true"
-  },
   "permissions": {
     "allow": [
       "Bash(codex review:*)",
@@ -184,7 +181,6 @@
     "typescript-lsp@claude-plugins-official": true,
     "context7@claude-plugins-official": false
   },
-  "extraKnownMarketplaces": {},
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
