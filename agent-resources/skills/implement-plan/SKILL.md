@@ -1,13 +1,9 @@
 ---
 name: implement-plan
 description: >-
-  承認済みの実装プランファイル（plan.md）を契約とし、同一セッションの継続または新しいセッションで端から端まで実行する。
-  feature branch を作成し、プランの `## タスク` をテスト込みで進め、lint / test を緑にする。
-  リスクに応じて ai-review で独立レビューを受け、commit-changes で論理コミットを作り、open-pr-followup で PR 作成後の CI と AI レビュー初回フォローまで進める。
-  承認済みプランを渡されて実装を始めるときに使う。
+  承認済みの実装プランファイル（plan.md）を契約として、feature branch の作成、`## タスク` のテスト込みの実装、lint / test、risk に応じた ai-review までを実行する。
+  承認済みプランを渡されて実装を始めるとき、または prepare-implementation から実装を引き継いだときに使う。
   例: 「implement-plan スキルで実装して」「プランを実装して」
-  prepare-implementation がプランファイルを指す実装セッションを起動したときにも使う。
-  これは prepare-implementation → implement-plan → commit-changes → open-pr-followup パイプラインの実装フェーズである。
 ---
 
 # implement-plan

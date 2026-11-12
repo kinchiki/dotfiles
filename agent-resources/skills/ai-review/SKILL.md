@@ -1,8 +1,7 @@
 ---
 name: ai-review
 description: >-
-  未コミットまたは明示指定されたコミット済みのコード差分、または設計とタスクをまとめた実装プランを、作成した AI とは別系統の AI で読み取り専用レビューする。
-  risk に応じた reviewer model を選び、Claude Code への送信同意、Codex sandbox、review packet、TRUSTED / UNTRUSTED / BLOCKED の判定を扱う。
+  未コミットまたは明示指定されたコミット済みのコード差分、または設計とタスクをまとめた実装プランを、作成した AI とは別系統の AI で読み取り専用レビューし、指摘と TRUSTED / UNTRUSTED / BLOCKED の信頼性判定を返す。
   単独で「AIレビューして」「未コミット差分を別AIでレビュー」「このプランをAIレビュー」「設計をAIレビュー」と依頼されたとき、または implement-plan / prepare-implementation から独立レビューを委譲されたときに使う。
 ---
 

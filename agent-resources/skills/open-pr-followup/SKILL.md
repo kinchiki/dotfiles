@@ -1,10 +1,9 @@
 ---
 name: open-pr-followup
 description: >-
-  PR 作成後に一定時間待ち、GitHub Actions CI と AI レビュー / レビューコメントを確認して、既存スキルへ切り出して後追い対応する。
-  PR 作成は open-pr、CI 失敗は GitHub plugin の gh-fix-ci、レビューコメント対応は address-pr-comments または GitHub plugin の gh-address-comments を使い、必要なら `update-pr-description` で PR 本文も同期する。
+  open-pr で PR を作成した後、GitHub Actions CI と AI レビュー / レビューコメントの初回結果を待ち、CI 失敗とレビュー指摘への対応を専門スキルへ委譲して後追いする。
+  PR 作成だけで止めずに CI と AI レビューの初回フォローまで進めたいとき、または implement-plan / commit-changes 完了後に使う。
   例: 「PR作って、CIとAIレビューまで見て」「PR作成後にレビュー指摘とCI失敗も対応して」「open-pr のあとしばらく待って後追いして」。
-  implement-plan / commit-changes 完了後に、PR 作成だけで止めずに CI と AI レビューの初回フォローまで進めたいときに使う。
 ---
 
 # open-pr-followup

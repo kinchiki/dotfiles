@@ -1,11 +1,9 @@
 ---
 name: address-pr-comments
 description: >-
-  GitHub PR の未解決レビューコメントとレビュー本文を取得し、実コードを読んで must-fix / recommend-fix / recommend-skip にトリアージしてユーザーへ提示する。
-  bot コメントも対象にし、解決済みスレッドは除外する。
+  GitHub PR の未解決レビューコメントとレビュー本文（bot を含む）を取得し、実コードを読んで must-fix / recommend-fix / recommend-skip にトリアージし、承認された対応の実装から commit、push、reply、resolve までを行う。
   PR のレビュー指摘を処理したいときに使う。
   例: 「PRのコメントに対応して」「レビュー対応」「PRの指摘を直して」「レビューを反映」。
-  ユーザー承認済みの対応を実装し、quality gate を通した後、commit、`update-pr-description` による PR description 更新、push、対象レビューコメントへの対応済み reply、thread resolve の実行範囲をユーザーに確認し、承認された操作だけを行う。
 ---
 
 # address-pr-comments
