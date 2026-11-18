@@ -1,9 +1,8 @@
 ---
 name: open-pr-followup
 description: >-
-  open-pr で PR を作成した後、GitHub Actions CI と AI レビュー / レビューコメントの初回結果を待ち、CI 失敗とレビュー指摘への対応を専門スキルへ委譲して後追いする。
-  PR 作成だけで止めずに CI と AI レビューの初回フォローまで進めたいとき、または implement-plan / commit-changes 完了後に使う。
-  例: 「PR作って、CIとAIレビューまで見て」「PR作成後にレビュー指摘とCI失敗も対応して」「open-pr のあとしばらく待って後追いして」。
+  open-pr で PR を作成し、GitHub Actions CI と AI レビューの初回結果を待って、失敗や指摘への対応を専門スキルへ委譲する。
+  PR 作成後の CI・レビュー対応まで依頼されたとき、または implement-plan / commit-changes 完了後に使う。
 ---
 
 # open-pr-followup

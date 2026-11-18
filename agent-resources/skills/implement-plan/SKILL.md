@@ -1,9 +1,8 @@
 ---
 name: implement-plan
 description: >-
-  承認済みの実装プランファイル（plan.md）を契約として、feature branch の作成、`## タスク` のテスト込みの実装、lint / test、risk に応じた ai-review までを実行する。
-  承認済みプランを渡されて実装を始めるとき、または prepare-implementation から実装を引き継いだときに使う。
-  例: 「implement-plan スキルで実装して」「プランを実装して」
+  承認済み plan.md に従い、ブランチ作成、タスクの実装・テスト、必要な独立レビューを行う。
+  プランの実装を依頼されたとき、または prepare-implementation から実装を引き継ぐときに使う。
 ---
 
 # implement-plan

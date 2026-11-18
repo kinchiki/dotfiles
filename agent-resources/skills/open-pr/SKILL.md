@@ -1,11 +1,8 @@
 ---
 name: open-pr
 description: >-
-  コミット済みの現在ブランチを push して GitHub PR を作成する。
-  PR を開きたいとき、または implement-plan / commit-changes 完了後の PR 作成引き継ぎで使う。
-  例: 「PR作成」「PR作って」「プルリク」。
-  未コミット差分がある場合は commit-changes に引き渡す。
-  push / gh pr create は外向きの操作なので、実行前にユーザー確認を取る。
+  現在ブランチを push して GitHub PR を作成するときに使う。implement-plan / commit-changes からの引き継ぎも扱う。
+  未コミット差分は commit-changes へ渡し、push・PR 作成はユーザー確認後に行う。
 ---
 
 # open-pr

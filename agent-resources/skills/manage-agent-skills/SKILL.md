@@ -1,9 +1,8 @@
 ---
 name: manage-agent-skills
 description: >-
-  dotfiles リポジトリの agent-resources で skill または agent definition を作成・更新・整理するときに使う。
-  `agent-resources/skills` と `agent-resources/agents` を source of truth とし、skill は `.agents/skills` と `.claude/skills`、agent definition は `.agents/agents`、`.claude/agents`、`.codex/agents` への公開 symlink と検証を維持する。
-  例: 「新しいスキルを作って」「対応するスキルを更新して」「agentを追加して」
+  dotfiles の agent-resources で skill や agent definition を作成・更新・整理するときに使う。
+  定義の編集、各ツールへの公開 symlink の維持、検証を行う。
 disable-model-invocation: true
 ---
 
