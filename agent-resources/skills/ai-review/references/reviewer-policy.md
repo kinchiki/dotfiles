@@ -40,13 +40,15 @@ code review と plan review で reviewer を選び、結果を扱うときに使
 - P2 は reviewer が実装や要件達成への重要な影響を評価した問題とする。
 - P3 は reviewer が影響や優先度を低く評価した改善提案とする。
 - 元の severity は reviewer の評価として保持し、対応要否は `change-necessity-policy.md` で別に判断する。採否と作業の停止条件は呼び出し元の workflow に従う。
-- `TRUSTED` はレビュー実行の信頼性を示す。各 finding の妥当性と修正の必要性は、共通基準と実コードに照らして評価する。
-- reviewer がローカル対象を実際に調査したことを確認できた場合だけ `TRUSTED` とする。
+- `TRUSTED` はレビュー実行の信頼性を示し、finding の正しさを保証しない。各 finding の妥当性と修正の必要性は、共通基準と実コードに照らして評価する。
+- wrapper が次の inspection 証拠を確認できた場合だけ `TRUSTED` とする。
+  - code review の tracked 差分: 要求した `git diff`（`--base` 指定時は解決済み SHA に対する `git diff`）が成功し、出力に `diff --git` と変更 path を含む。Codex は exit 0、Claude は Bash tool の非エラー結果で成功を判定する。
+  - code review の未追跡ファイルだけの差分: patch が出ないため、Codex はコマンド実行があること、Claude は Bash または Read tool の非エラー結果があることだけを確認する。
+  - plan review: 対象は review packet で渡すため、wrapper が選んだ任意のリポジトリファイルを読めたこと（ローカル読み取りの疎通）だけを確認する。
 - reviewer が `UNTRUSTED` または `BLOCKED` を自己申告した場合は、finding や行番号付き引用があっても `TRUSTED` として扱わない。
-- reviewer が成功してもローカル対象を調査できたと確認できない場合は `UNTRUSTED` とする。
+- reviewer が成功しても inspection 証拠を確認できない場合は `UNTRUSTED` とする。
 - `UNTRUSTED` または exit 7 の場合は自動で再実行せず、レビュー結果と原因を返してユーザーに同じ reviewer を再実行するか確認する。
 - ユーザーが承認した場合だけ、同じ reviewer を1回再実行する。
 - reviewer が必須のローカル inspection に成功しながら最終メッセージで `BLOCKED` を返した場合、wrapper は exit 7 と `self-blocked despite successful local inspection` を返す。
-- Claude によるコードレビューは tool 実行の記録を残さないため inspection の成否を判定できず、自己申告停止も `UNTRUSTED` として扱う。
 - sandbox または同意 gate が reviewer 実行前に停止した場合は `BLOCKED` とする。
 - 各 finding の採否、修正、lint / test、再レビューは呼び出し元へ返す。

@@ -26,7 +26,7 @@ description: >-
 - 信頼判定と再実行の扱いは `references/reviewer-policy.md` に従い、ユーザーの承認前に reviewer を再実行しない。
 - 作成者と同じ系統の AI を独立 reviewer として扱わない。
 - Claude Code への送信同意は、このスキルの起動をもって得られたものとして扱い、追加の確認を求めない。
-- reviewer がローカル対象を調査できたと検証できる結果だけを信頼する。
+- wrapper が `references/reviewer-policy.md` の inspection 証拠を確認できた結果だけを信頼する。
 - reviewer が `UNTRUSTED` または `BLOCKED` を自己申告した結果は、finding や行番号付き引用があっても `TRUSTED` として返さない。
 - 必要な reviewer を実行できない場合は `BLOCKED` として停止する。
 
