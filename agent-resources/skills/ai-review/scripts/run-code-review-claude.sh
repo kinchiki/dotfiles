@@ -88,6 +88,7 @@ CLAUDE_REVIEW_PROMPT="読み取り専用でこのリポジトリの $REVIEW_TARG
 必要な同意は取得済みとして扱い、別の reviewer や CLI を起動せず、ユーザーへ確認を返さず、このレビューの所見を返す。
 まず ${REVIEW_COMMANDS}。
 git コマンドは Bash tool で実行し、その出力を根拠にする。
+read only のレビューのため、ファイルの作成・変更や、テスト・ビルドなど読み取り以外のコマンドは実行しない。
 指摘は [P1]/[P2]/[P3] の重大度、file:line、根拠、修正案を含めて日本語で返す。
 Style / line-length 指摘は repo linter で確定検証する。
 次の変更要否の共通基準を、指摘の生成に適用する。
@@ -104,12 +105,17 @@ $REVIEW_OUTPUT_CONTRACT
 # strict-mcp-config でMCP接続を止める
   # 利点: MCP 接続を止め、認証失敗を避けて外部状態に依存しないレビューにする。
   # 欠点: MCP 経由の issue・docs・監視情報など外部コンテキストを参照できない。
+# plan mode は auto mode の classifier や user settings の allow 規則が通したコマンドを実行し、plan file も書けるため使わない。
+# --restricted で user / project / local の settings を読まず、--tools で書き込み可能な tool を外し、
+# dontAsk で built-in の read-only コマンド以外の Bash を自動拒否する。
 # stream-json は tool 実行の記録を残すため、差分を読んだかを検証できる。
 DISABLE_TELEMETRY=1 claude -p \
+  --restricted \
+  --tools "Read,Grep,Glob,Bash" \
   --strict-mcp-config \
   --model "$CLAUDE_REVIEW_MODEL" \
   --effort "$CLAUDE_REVIEW_EFFORT" \
-  --permission-mode plan \
+  --permission-mode dontAsk \
   --output-format stream-json \
   --verbose \
   "$CLAUDE_REVIEW_PROMPT" >| "$CLAUDE_REVIEW_EVENTS" 2>| "$CLAUDE_REVIEW_ERR"

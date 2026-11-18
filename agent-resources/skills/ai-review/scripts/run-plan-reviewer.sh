@@ -295,9 +295,12 @@ case "$reviewer" in
       cd "$repo"
       # 利点: MCP 接続を止め、認証失敗を避けて外部状態に依存しないレビューにする。
       # 欠点: MCP 経由の issue・docs・監視情報など外部コンテキストを参照できない。
+      # read-only を保つ flag の理由は run-code-review-claude.sh と同じ。
       DISABLE_TELEMETRY=1 claude --print \
+        --restricted \
+        --tools "Read,Grep,Glob,Bash" \
         --strict-mcp-config \
-        --permission-mode plan \
+        --permission-mode dontAsk \
         --model "$model" \
         --effort "$effort" \
         --output-format stream-json \

@@ -219,6 +219,16 @@ for risk in medium high; do
   printf 'PASS: Claude code review --risk %s selects its model and effort\n' "$risk"
 done
 
+# plan mode は classifier や user settings の allow 規則が通したコマンドを実行するため、read-only を保つ flag を確認する。
+if [[ "$claude_argv_line" != *'--restricted '* ]] \
+  || [[ "$claude_argv_line" != *'--tools Read,Grep,Glob,Bash '* ]] \
+  || [[ "$claude_argv_line" != *'--permission-mode dontAsk '* ]] \
+  || [[ "$claude_argv_line" == *'--permission-mode plan'* ]]; then
+  printf 'FAIL: Claude code review must start Claude with read-only flags\n%s\n' "$claude_argv_line" >&2
+  exit 1
+fi
+printf 'PASS: Claude code review starts Claude with read-only flags\n'
+
 # reviewer が対象内容の指示に従って確認を返すと自己申告 UNTRUSTED になるため、
 # 対象を data として扱う指示と同意済みの前提が両 reviewer の prompt に残ることを確認する。
 for dump in "$prompt_dump" "$claude_prompt_dump"; do
