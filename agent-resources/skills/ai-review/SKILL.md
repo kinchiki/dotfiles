@@ -1,13 +1,13 @@
 ---
 name: ai-review
 description: >-
-  コード差分や設計・実装プランを別系統の AI で読み取り専用レビューし、指摘と信頼性判定を返す。
-  AI レビューの依頼時や独立レビューの委譲時に使う。コードは未コミット差分を基本とし、明示指定時はコミット済み差分も扱う。
+  コード差分、実装プラン、設計・技術判断を別系統の AI で読み取り専用レビューし、指摘や推奨と信頼性判定を返す。
+  AI レビュー、独立レビュー、セカンドオピニオンの依頼時に使う。コードは未コミット差分を基本とし、明示指定時はコミット済み差分も扱う。
 ---
 
 # ai-review
 
-コード差分、または実装プランを別系統の AI でレビューし、指摘と信頼性判定を返す。
+コード差分、実装プラン、または設計・技術判断を別系統の AI でレビューし、指摘や推奨と信頼性判定を返す。
 このスキルは対象を編集せず、指摘への対応を呼び出し元へ返す。
 
 ## Resources
@@ -16,7 +16,8 @@ description: >-
 - `references/reviewer-output-contract.md`: reviewer に要求する共通の最終メッセージ形式を確認するときに読む。
 - `references/change-necessity-policy.md`: レビュー生成前と結果を返す前に読み、指摘の必要性と対応推奨を判断する。
 - `references/code-review.md`: コード差分をレビューするときだけ読む。
-- `references/plan-review.md`: 実装プランをレビューするときだけ読む。
+- `references/plan-review.md`: 実装プランをレビューするときに読む。advisory review では `## Run the reviewer` だけを読む。
+- `references/advisory-review.md`: 設計・技術判断や選択肢の比較をレビューするときだけ読む。
 - `references/test-selection-policy.md`: コードレビューの prompt またはプランレビューの review packet へテスト方針を含めるときに読む。
 
 ## Hard constraints
@@ -34,12 +35,14 @@ description: >-
 
 ### Step 1: Select the review mode
 
+- 呼び出し元の workflow が mode を指定した場合は、その mode を使う。
 - コード差分を対象にする場合は code review を選ぶ。
 - 引数なしでは未コミット差分だけを扱う。コミット済み差分はユーザーが明示的に依頼した場合だけ `--base <ref>` で含める。比較元が不明なら確認する。未コミット差分が空でもコミット済みへ自動で切り替えない。
-- 実装プラン（plan.md）を対象にする場合は plan review を選ぶ。設計だけのレビューを依頼された場合も、plan review で設計の観点を中心にレビューする。
+- 実装プラン（plan.md）を対象にする場合は plan review を選ぶ。
+- 設計・技術方針・アーキテクチャの判断、選択肢の比較、その他の実装以外の判断への意見を求める場合は advisory review を選ぶ。
 - 対象が曖昧な場合は、どれをレビューするか確認する。
-- code review では `references/plan-review.md` を読まない。
-- plan review では `references/code-review.md` を読まない。
+- code review では `references/plan-review.md` と `references/advisory-review.md` を読まない。
+- plan review と advisory review では `references/code-review.md` を読まない。
 
 ### Step 2: Select the reviewer
 
@@ -52,6 +55,7 @@ model と effort は wrapper が `--risk` から決めるため、このスキ�
 - `references/change-necessity-policy.md` を読み、レビュー生成に共通基準を適用する。
 - code review では `references/code-review.md` に従う。
 - plan review では `references/plan-review.md` に従う。
+- advisory review では `references/advisory-review.md` に従う。
 - 選択した mode の reference と `references/reviewer-output-contract.md` を追加で読む。code review と plan review では `references/test-selection-policy.md` も読む。
 
 ### Step 4: Return the result
@@ -66,5 +70,6 @@ model と effort は wrapper が `--risk` から決めるため、このスキ�
 - reviewer、model、effort（wrapper の出力に含まれない場合は、risk に対応する値を `scripts/review-models.sh` で確認する）
 - `TRUSTED` / `UNTRUSTED` / `BLOCKED`
 - `[P1]` / `[P2]` / `[P3]` の指摘、または `No findings`
+- advisory review では、`references/advisory-review.md` の `## Result` の項目
 - 呼び出し元が次に判断すべき対応
 - 信頼判定に失敗した場合は、`references/reviewer-policy.md` に従ってレビュー結果と原因を示す。
