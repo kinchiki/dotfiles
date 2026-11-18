@@ -11,7 +11,9 @@ FAKE
 cat > "$test_dir/bin/claude" <<'FAKE'
 #!/usr/bin/env bash
 printf '%s' "${@: -1}" > "$PROMPT_DUMP"
-printf 'REVIEW_TRUST: TRUSTED\nNo findings\n'
+jq -nc --arg command "$EVIDENCE" '{type:"assistant",message:{content:[{type:"tool_use",id:"toolu_1",name:"Bash",input:{command:$command}}]}}'
+jq -nc '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"toolu_1",content:"diff --git a/example.txt b/example.txt\n"}]}}'
+jq -nc '{type:"result",subtype:"success",result:"REVIEW_TRUST: TRUSTED\nNo findings\n"}'
 FAKE
 cat > "$test_dir/bin/codex" <<'FAKE'
 #!/usr/bin/env bash
@@ -85,10 +87,8 @@ for reviewer in claude codex; do
   run_case 2 'empty value' --base ''
   run_case 2 'duplicate base' --base HEAD --base HEAD
   run_case 2 'unknown argument' --unknown
-  if [[ "$reviewer" == codex ]]; then
-    EVIDENCE='git diff'
-    run_case 4 'wrong comparison rejected' --base "$base"
-    EVIDENCE="git diff --name-only $base --"
-    run_case 4 'file list rejected' --base "$base"
-  fi
+  EVIDENCE='git diff'
+  run_case 4 'wrong comparison rejected' --base "$base"
+  EVIDENCE="git diff --name-only $base --"
+  run_case 4 'file list rejected' --base "$base"
 done

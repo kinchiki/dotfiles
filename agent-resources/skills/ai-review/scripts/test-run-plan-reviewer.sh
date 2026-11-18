@@ -247,6 +247,17 @@ for reviewer in codex claude; do
   run_risk_case "Plan review --model takes precedence over --risk for $reviewer" "$reviewer" explicit-model "$REVIEW_DEFAULT_EFFORT" --risk high --model explicit-model
 done
 
+# plan mode は classifier や user settings の allow 規則が通したコマンドを実行するため、read-only を保つ flag を確認する。
+claude_argv="$(tr '\n' ' ' < "$ARGV_DUMP")"
+if [[ "$claude_argv" != *'--restricted '* ]] \
+  || [[ "$claude_argv" != *'--tools Read,Grep,Glob,Bash '* ]] \
+  || [[ "$claude_argv" != *'--permission-mode dontAsk '* ]] \
+  || [[ "$claude_argv" == *'--permission-mode plan'* ]]; then
+  printf 'FAIL: Plan review must start Claude with read-only flags\n%s\n' "$claude_argv" >&2
+  exit 1
+fi
+printf 'PASS: Plan review starts Claude with read-only flags\n'
+
 for bad_args in '--risk low' '--risk=low' '--risk' '--risk high --risk high'; do
   set +e
   # shellcheck disable=SC2086

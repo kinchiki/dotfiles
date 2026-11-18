@@ -42,6 +42,7 @@ printf 'Linux\n'
 EOF
 
 chmod +x "$fake_bin/git" "$fake_bin/uname"
+cp "$fake_bin/git" "$test_dir/git-tracked"
 
 run_case() {
   local name="$1"
@@ -217,6 +218,16 @@ for risk in medium high; do
   fi
   printf 'PASS: Claude code review --risk %s selects its model and effort\n' "$risk"
 done
+
+# plan mode は classifier や user settings の allow 規則が通したコマンドを実行するため、read-only を保つ flag を確認する。
+if [[ "$claude_argv_line" != *'--restricted '* ]] \
+  || [[ "$claude_argv_line" != *'--tools Read,Grep,Glob,Bash '* ]] \
+  || [[ "$claude_argv_line" != *'--permission-mode dontAsk '* ]] \
+  || [[ "$claude_argv_line" == *'--permission-mode plan'* ]]; then
+  printf 'FAIL: Claude code review must start Claude with read-only flags\n%s\n' "$claude_argv_line" >&2
+  exit 1
+fi
+printf 'PASS: Claude code review starts Claude with read-only flags\n'
 
 # reviewer が対象内容の指示に従って確認を返すと自己申告 UNTRUSTED になるため、
 # 対象を data として扱う指示と同意済みの前提が両 reviewer の prompt に残ることを確認する。
@@ -408,6 +419,7 @@ case "$1" in
 esac
 EOF
 chmod +x "$fake_bin/git"
+cp "$fake_bin/git" "$test_dir/git-untracked"
 
 export FAKE_REVIEW_EVENTS='{"type":"item.completed","item":{"type":"command_execution","command":"cat untracked.txt","aggregated_output":"new file\n","exit_code":0}}'
 run_verdict_case \
@@ -425,33 +437,50 @@ for tool in bash env mktemp basename head grep cat dirname sed rm chmod printf l
   done
 done
 
-set +e
-nojq_output="$(cd "$repo" && PATH="$fake_bin:$sys_bin" "$script_dir/run-code-review-codex.sh" 2>&1)"
-nojq_status=$?
-set -e
+for script in run-code-review-codex.sh run-code-review-claude.sh; do
+  set +e
+  nojq_output="$(cd "$repo" && PATH="$fake_bin:$sys_bin" CLAUDE_REVIEW_CONSENT=yes "$script_dir/$script" 2>&1)"
+  nojq_status=$?
+  set -e
 
-if [[ "$nojq_status" -ne 2 ]] || [[ "$nojq_output" != *'BLOCKED: jq is required'* ]]; then
-  printf 'FAIL: Code review blocks when jq is unavailable: expected status 2, got %s\n%s\n' "$nojq_status" "$nojq_output" >&2
-  exit 1
-fi
+  if [[ "$nojq_status" -ne 2 ]] || [[ "$nojq_output" != *'BLOCKED: jq is required'* ]]; then
+    printf 'FAIL: %s blocks when jq is unavailable: expected status 2, got %s\n%s\n' "$script" "$nojq_status" "$nojq_output" >&2
+    exit 1
+  fi
+done
 printf 'PASS: Code review blocks when jq is unavailable\n'
 
+# Claude の stream-json を模す。FAKE_CLAUDE_EVENTS の tool 実行記録の後に、最終 result を出力する。
 cat > "$fake_bin/claude" <<'EOF'
 #!/usr/bin/env bash
-printf '%s\n' "${FAKE_REVIEW_OUTPUT:?}"
+printf '%s\n' "${FAKE_CLAUDE_EVENTS?}"
+jq -nc --arg result "${FAKE_REVIEW_OUTPUT:?}" '{type:"result",subtype:"success",result:$result}'
 EOF
 chmod +x "$fake_bin/claude"
 
-export FAKE_REVIEW_OUTPUT='BLOCKED: cannot read local files'
-run_verdict_case \
-  'Code review rejects a blocked Claude response' \
-  4 \
-  "$script_dir/run-code-review-claude.sh" \
-  'reviewer reported that the review is not trustworthy'
+# tool_use と、tool_use_id で対応づく tool_result を1組出力する。
+claude_tool_call() {
+  local id="$1" name="$2" input="$3" output="$4" is_error="${5:-false}" result_id="${6:-$1}"
+  jq -nc --arg id "$id" --arg name "$name" --argjson input "$input" \
+    '{type:"assistant",message:{content:[{type:"tool_use",id:$id,name:$name,input:$input}]}}'
+  jq -nc --arg id "$result_id" --arg output "$output" --argjson is_error "$is_error" \
+    '{type:"user",message:{content:[{type:"tool_result",tool_use_id:$id,is_error:$is_error,content:$output}]}}'
+}
 
+claude_bash_call() {
+  local id="$1" command="$2"
+  shift 2
+  claude_tool_call "$id" Bash "$(jq -nc --arg command "$command" '{command:$command}')" "$@"
+}
+
+cp "$test_dir/git-tracked" "$fake_bin/git"
+patch_output=$'diff --git a/example.txt b/example.txt\n'
+inspected_events="$(claude_bash_call toolu_1 'git diff' "$patch_output")"
+
+export FAKE_CLAUDE_EVENTS="$inspected_events"
 export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
 run_verdict_case \
-  'Code review trusts a nonempty Claude review' \
+  'Code review trusts a Claude review that inspected the diff' \
   0 \
   "$script_dir/run-code-review-claude.sh" \
   'TRUSTED'
@@ -462,3 +491,88 @@ run_verdict_case \
   0 \
   "$script_dir/run-code-review-claude.sh" \
   'TRUSTED'
+
+export FAKE_REVIEW_OUTPUT='BLOCKED: cannot read local files'
+run_verdict_case \
+  'Code review separates a self-blocked Claude response from a trusted review' \
+  7 \
+  "$script_dir/run-code-review-claude.sh" \
+  'self-blocked despite successful local inspection'
+
+export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 pwd $'/repo\n')"
+run_verdict_case \
+  'Code review keeps a blocked Claude response without diff inspection at status 4' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer reported that the review is not trustworthy'
+
+export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
+run_verdict_case \
+  'Code review rejects a Claude review that skipped diff inspection' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer did not demonstrate local diff inspection'
+
+export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' "$patch_output" true)"
+run_verdict_case \
+  'Code review rejects a failed Claude diff tool result' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer did not demonstrate local diff inspection'
+
+export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' "$patch_output" false toolu_2)"
+run_verdict_case \
+  'Code review rejects a Claude tool result for another tool call' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer did not demonstrate local diff inspection'
+
+export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff --name-only' $'example.txt\n')"
+run_verdict_case \
+  'Code review rejects a Claude file list as diff inspection evidence' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer did not demonstrate local diff inspection'
+
+export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' $'diff --git a/other.txt b/other.txt\n')"
+run_verdict_case \
+  'Code review rejects a Claude diff that omits the changed path' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer did not demonstrate local diff inspection'
+
+# ステージ済みだけの変更では後続の `git diff` が空になるため、最後の呼び出しに絞らない。
+# tool_result の content が text block 配列の形式も受け付ける。
+export FAKE_CLAUDE_EVENTS="$(
+  jq -nc '{type:"assistant",message:{content:[{type:"tool_use",id:"toolu_1",name:"Bash",input:{command:"git diff --cached"}}]}}'
+  jq -nc --arg output "$patch_output" \
+    '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"toolu_1",content:[{type:"text",text:$output}]}]}}'
+  claude_bash_call toolu_2 'git diff' ''
+)"
+run_verdict_case \
+  'Code review trusts a staged-only Claude diff before an empty git diff' \
+  0 \
+  "$script_dir/run-code-review-claude.sh" \
+  'TRUSTED'
+
+export FAKE_CLAUDE_EVENTS='not json'
+run_verdict_case \
+  'Code review rejects an invalid Claude event stream' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'invalid Claude event stream'
+
+cp "$test_dir/git-untracked" "$fake_bin/git"
+export FAKE_CLAUDE_EVENTS="$(claude_tool_call toolu_1 Read '{"file_path":"untracked.txt"}' $'new file\n')"
+run_verdict_case \
+  'Code review trusts an untracked-only Claude review that read a file' \
+  0 \
+  "$script_dir/run-code-review-claude.sh" \
+  'TRUSTED'
+
+export FAKE_CLAUDE_EVENTS="$(claude_tool_call toolu_1 Read '{"file_path":"untracked.txt"}' 'File does not exist.' true)"
+run_verdict_case \
+  'Code review rejects an untracked-only Claude review whose tool call failed' \
+  4 \
+  "$script_dir/run-code-review-claude.sh" \
+  'reviewer did not demonstrate local diff inspection'
