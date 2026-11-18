@@ -1,13 +1,9 @@
 ---
 name: implement-plan
 description: >-
-  承認済みの実装プランファイル（plan.md）を契約とし、同一セッションの継続または新しいセッションで端から端まで実行する。
-  feature branch を作成し、プランの `## タスク` をテスト込みで進め、lint / test を緑にする。
-  リスクに応じて ai-review で独立レビューを受け、commit-changes で論理コミットを作り、open-pr-followup で PR 作成後の CI と AI レビュー初回フォローまで進める。
-  承認済みプランを渡されて実装を始めるときに使う。
+  承認済みの実装プランファイル（plan.md）を契約として、feature branch の作成、`## タスク` のテスト込みの実装、lint / test、risk に応じた ai-review までを実行する。
+  承認済みプランを渡されて実装を始めるとき、または prepare-implementation から実装を引き継いだときに使う。
   例: 「implement-plan スキルで実装して」「プランを実装して」
-  prepare-implementation がプランファイルを指す実装セッションを起動したときにも使う。
-  これは prepare-implementation → implement-plan → commit-changes → open-pr-followup パイプラインの実装フェーズである。
 ---
 
 # implement-plan
@@ -31,8 +27,8 @@ description: >-
 - 拘束項目を変えない逸脱（`## 影響範囲と既存パターン` に無い test・fixture・生成物・同じモジュール内の file の変更、command の修正など）は停止せずに進める。後続 task、再開したセッション、reviewer が知るべき逸脱は `## 実行メモ` に1行で記録する。
 - 発生可能性と影響に見合う事象だけを専用実装として実装する。低確率で単純なエラー処理で足りる事象は、専用実装の対象外とし、単純なエラー処理で対処する。
 - test を弱める・削除する・skip / pending にしない。
-- AI review の全 finding は severity にかかわらずユーザーへ提示し、項目ごとの修正または見送りの明示承認を得てから対応する。
-- ユーザーの承認前に AI review finding の修正、見送りの確定、PR body への記録を進めない。レビューに関する停止条件は Step 4 に従う。
+- AI review の全 finding は severity にかかわらず評価とともにユーザーへ提示する。承認が必要な finding の範囲は Step 4 に従う。
+- 承認が必要な finding は、ユーザーの承認前に修正、見送りの確定、PR body への記録を進めない。レビューに関する停止条件は Step 4 に従う。
 - 同一実装に対する2回目以降の AI review が必要なときは、再レビューの理由と対象を提示してユーザーの明示的な確認を得る。
 - orchestration には現在の AI agent で利用できる上位推論モデルを使う。満たせない、または確認できない場合は一度警告し、ユーザーが明示的にその trade-off を受け入れた場合だけ、弱い設定のまま続行する。
 - lint / test の修正ループは最大 3 round。
@@ -90,10 +86,12 @@ description: >-
 - ai-review へ実装した AI、risk、目的、受入基準、lint / test 結果、特別なリスクを渡す。
 - ai-review は差分を編集せず、reviewer、信頼性判定、finding を返す。
 - orchestrator が `../ai-review/references/change-necessity-policy.md` と実コードに照らして全 finding を評価し、必須修正・任意改善・対応不要を判定する。
-- 元の severity と finding を保持し、対象、根拠、共通基準による評価、対応推奨とともにユーザーへ提示し、各 finding について修正または見送りの明示承認を得る。
+- 元の severity と finding を保持し、全 finding を対象、根拠、共通基準による評価、対応推奨とともにユーザーへ提示する。
+- 必須修正・任意改善と評価した finding と、reviewer が P1 とした finding は、各 finding について修正または見送りの明示承認を得る。
+- 対応不要と評価した P2・P3 の finding は採否を聞かず、見送りとして扱う。ユーザーが異論を示した finding は、承認が必要な finding として扱う。
 - ユーザーが修正を承認した finding だけを実装し、lint / test を再実行する。
-- ユーザーが見送りを承認した finding は評価と理由を報告へ記録する。対応不要と判定した finding は、見送り承認後に停止理由から外す。
-- レビューに関する停止条件は次のいずれかとし、該当する間は commit と PR 作成へ進まない: ユーザーの採否判断が未完了 / 修正を承認した finding の対応・検証が未完了 / 必須修正と判定した問題が未解決。必須修正の問題は見送りが承認されても停止理由に残す。
+- 見送った finding は評価と理由を報告へ記録する。
+- レビューに関する停止条件は次のいずれかとし、該当する間は commit と PR 作成へ進まない: 承認が必要な finding の採否判断が未完了 / 修正を承認した finding の対応・検証が未完了 / 必須修正と判定した問題が未解決。必須修正の問題は見送りが承認されても停止理由に残す。
 - 修正後に再レビューが必要な場合は、再レビューの理由、前回からの変更点、レビュー対象をユーザーへ提示して明示的な確認を得てから AI review を再実行する。確認が得られない場合は再レビューを実行せず停止する。
 - 修正後に必要な再レビューで新しい finding が返った場合も、同じ承認フローを繰り返す。
 - すべての `## タスク` がチェック済みで、lint / test が緑で、この Step のレビューに関する停止条件に該当しない場合だけ完了とする。

@@ -62,7 +62,7 @@ gh pr checks <pr-number-or-url>
 - review lane 自身が PR description を更新しなかった場合は、書き戻し完了を宣言する前に `update-pr-description` を別の lane として実行する。
 - 並列化は、別々の worktree、別々の session、または重複しない file set を使う場合にだけ行う。
 - 1つの working tree でファイルが重複する場合は、作業を直列化する。
-- 各 follow-up lane は、修正を commit する前にユーザーの確認を得る。
+- 各 follow-up lane は、push と GitHub writeback の前にユーザーの確認を得る。
 - review lane が既に commit、push、PR description の更新、返信、thread の解決まで行っている場合は、その結果を記録し、それらの side effect を繰り返さない。
 
 ## Push Remaining Fixes

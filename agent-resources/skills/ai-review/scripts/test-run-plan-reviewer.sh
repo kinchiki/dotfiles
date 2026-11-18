@@ -31,6 +31,9 @@ cat > "$fake_bin/codex" <<'EOF'
 if [[ -n "${FAKE_REVIEWER_STATUS:-}" ]]; then
   exit "$FAKE_REVIEWER_STATUS"
 fi
+if [[ -n "${ARGV_DUMP:-}" ]]; then
+  printf '%s\n' "$@" > "$ARGV_DUMP"
+fi
 if [[ -n "${PROMPT_DUMP:-}" ]]; then
   cat > "$PROMPT_DUMP"
 fi
@@ -54,6 +57,9 @@ cat > "$fake_bin/claude" <<'EOF'
 #!/usr/bin/env bash
 if [[ -n "${FAKE_REVIEWER_STATUS:-}" ]]; then
   exit "$FAKE_REVIEWER_STATUS"
+fi
+if [[ -n "${ARGV_DUMP:-}" ]]; then
+  printf '%s\n' "$@" > "$ARGV_DUMP"
 fi
 if [[ -n "${PROMPT_DUMP:-}" ]]; then
   cat > "$PROMPT_DUMP"
@@ -208,3 +214,49 @@ for dump in "$test_dir/codex-prompt.md" "$test_dir/claude-prompt.md"; do
 done
 
 printf 'PASS: Plan review prompts preserve the packet and include each shared policy exactly once\n'
+
+# model 名は review-models.sh だけが持つため、期待値もそこから引く。
+source "$script_dir/review-models.sh"
+
+export ARGV_DUMP="$test_dir/argv.txt"
+export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
+export FAKE_REVIEW_EVENTS="$(jq -nc \
+  --arg command "$inspection_command" \
+  --arg output "$inspection_output" \
+  '{type:"item.completed",item:{type:"command_execution",command:$command,aggregated_output:($output + "\n"),exit_code:0}}')"
+
+run_risk_case() {
+  local name="$1" reviewer="$2" model_name="$3" effort_name="$4"
+  shift 4
+  local line
+  PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$reviewer_script" \
+    --repo "$repo" --reviewer "$reviewer" --prompt-file "$prompt_file" "$@" >/dev/null 2>&1 || true
+  line="$(tr '\n' ' ' < "$ARGV_DUMP")"
+  if [[ "$line" != *"--model $model_name "* ]] || [[ "$line" != *"$effort_name"* ]]; then
+    printf 'FAIL: %s\n%s\n' "$name" "$line" >&2
+    exit 1
+  fi
+  printf 'PASS: %s\n' "$name"
+}
+
+for reviewer in codex claude; do
+  review_model_for "$reviewer" medium
+  run_risk_case "Plan review uses the medium risk $reviewer model by default" "$reviewer" "$REVIEW_DEFAULT_MODEL" "$REVIEW_DEFAULT_EFFORT"
+  review_model_for "$reviewer" high
+  run_risk_case "Plan review --risk high selects the high risk $reviewer model" "$reviewer" "$REVIEW_DEFAULT_MODEL" "$REVIEW_DEFAULT_EFFORT" --risk high
+  run_risk_case "Plan review --model takes precedence over --risk for $reviewer" "$reviewer" explicit-model "$REVIEW_DEFAULT_EFFORT" --risk high --model explicit-model
+done
+
+for bad_args in '--risk low' '--risk=low' '--risk' '--risk high --risk high'; do
+  set +e
+  # shellcheck disable=SC2086
+  risk_output="$(PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$reviewer_script" \
+    --repo "$repo" --reviewer codex --prompt-file "$prompt_file" $bad_args 2>&1)"
+  risk_status=$?
+  set -e
+  if [[ "$risk_status" -ne 2 ]] || [[ "$risk_output" != *'error: '*'--risk'* ]]; then
+    printf 'FAIL: Plan review rejects %s: expected status 2, got %s\n%s\n' "$bad_args" "$risk_status" "$risk_output" >&2
+    exit 1
+  fi
+done
+printf 'PASS: Plan review rejects an invalid or duplicate --risk\n'

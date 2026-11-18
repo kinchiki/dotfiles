@@ -28,23 +28,21 @@ Codex が実装した場合は、このスキルのディレクトリから実�
 
 ```bash
 CLAUDE_REVIEW_CONSENT=yes \
-CLAUDE_REVIEW_MODEL=sonnet \
-CLAUDE_REVIEW_EFFORT=high \
-scripts/run-code-review-claude.sh
+scripts/run-code-review-claude.sh --risk medium
 ```
 
-high risk の場合は `CLAUDE_REVIEW_MODEL=opus` を使う。
+high risk の場合は `--risk high` を使う。
 
 ## Run Codex reviewer
 
 Claude Code が実装した場合は、Claude Code の `sandbox.excludedCommands` に登録された wrapper を単体コマンドで実行する。
-環境変数の前置、パイプ、リダイレクト、`&&`、`tee` を付けず、model と effort は flag で渡す。
+環境変数の前置、パイプ、リダイレクト、`&&`、`tee` を付けず、risk は flag で渡す。
 
 ```bash
-~/.claude/skills/ai-review/scripts/run-code-review-codex.sh --model gpt-6.1-terra --effort high
+~/.claude/skills/ai-review/scripts/run-code-review-codex.sh --risk medium
 ```
 
-high risk の場合は `--model gpt-6.1-sol --effort high` を使う。
+high risk の場合は `--risk high` を使う。
 wrapper が `BLOCKED: nested sandbox-exec` を返した場合は、コマンド形を戻して1回だけ再実行し、再度 `BLOCKED` なら停止する。
 
 ## Result

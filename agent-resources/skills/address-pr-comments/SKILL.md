@@ -1,11 +1,9 @@
 ---
 name: address-pr-comments
 description: >-
-  GitHub PR の未解決レビューコメントとレビュー本文を取得し、実コードを読んで must-fix / recommend-fix / recommend-skip にトリアージしてユーザーへ提示する。
-  bot コメントも対象にし、解決済みスレッドは除外する。
+  GitHub PR の未解決レビューコメントとレビュー本文（bot を含む）を取得し、実コードを読んで must-fix / recommend-fix / recommend-skip にトリアージし、承認された対応の実装から commit、push、reply、resolve までを行う。
   PR のレビュー指摘を処理したいときに使う。
   例: 「PRのコメントに対応して」「レビュー対応」「PRの指摘を直して」「レビューを反映」。
-  ユーザー承認済みの対応を実装し、quality gate を通した後、commit、`update-pr-description` による PR description 更新、push、対象レビューコメントへの対応済み reply、thread resolve の実行範囲をユーザーに確認し、承認された操作だけを行う。
 ---
 
 # address-pr-comments
@@ -36,7 +34,7 @@ GitHub PR のレビュー指摘を、実コードに照らして直すスキル�
 - dirty tree で別ブランチに切り替える必要がある場合は、stash や破棄をせずに確認する。
 - test を弱める、削除する、skip / pending にする行為は禁止する。
 - 3 回修正しても lint / test が通らない場合は停止して失敗内容を報告する。
-- すべての review finding はユーザーへ提示し、項目ごとの修正または見送りの明示承認を得てから実装する。
+- すべての review finding はユーザーへ提示する。`must-fix` と `recommend-fix` は、項目ごとの修正または見送りの明示承認を得てから実装する。
 - quality gate 完了後に commit、PR description 更新、push、reply、resolve のどこまでを実行するかユーザーへ確認し、承認された操作までのみを実行する。
 - PR description は、実装後の作業範囲としてユーザーが承認した場合に `update-pr-description` で状態に合わせて確認または更新し、実装と矛盾しない既存内容は保持する。
 - inline thread の reply と resolve は個別に承認範囲を確認し、対象 finding の対応方針と writeback 条件を満たす操作だけを実行する。
@@ -91,16 +89,17 @@ gh pr view <n-or-omit> --json number,headRefName,baseRefName,url,state,title
 
 ### Step 3: Present and confirm
 
-- `must-fix`、`recommend-fix`、`recommend-skip` の表をユーザーに出し、各項目について修正または見送りの明示承認を得る。
+- `must-fix`、`recommend-fix`、`recommend-skip` の表をユーザーに出し、`must-fix` と `recommend-fix` の各項目について修正または見送りの明示承認を得る。
+- `recommend-skip` は理由とともに表に含めて採否を聞かず、見送りとして扱う。ユーザーが異論を示した項目は `recommend-fix` として扱う。
 - `files_to_touch` が重ならない承認済み項目は、可能なら `task-implementer` sub-agent で並列に進める。
-- ユーザーが見送りを承認した項目は理由とともに記録する。
+- 見送った項目は理由とともに記録する。
 - 確認用の質問ツールがある場合は使い、ない場合は番号付きの短い質問で確認する。
 
 ### Step 4: Implement approved work
 
 - background の承認済み項目があれば完了を待つ。
 - ユーザーが修正を承認した項目だけを実装する。
-- ユーザーが見送りを承認した項目は理由とともに報告へ記録する。
+- 見送った項目は理由とともに報告へ記録する。
 - `files_to_touch` が重ならない項目だけ並列化する。
 - overlap がある項目は順番に実装する。
 - 各 worker は割り当てられた files だけを編集し、必要な test を追加または更新する。

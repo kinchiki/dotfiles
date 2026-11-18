@@ -147,19 +147,76 @@ fi
 
 printf 'PASS: Code review runs a plain codex exec with a read-only sandbox\n'
 
+# model 名は review-models.sh だけが持つため、期待値もそこから引く。
+source "$script_dir/review-models.sh"
+
+# 引数の値だけを取り出して、--risk が選ぶ model と effort を確認する。
+assert_codex_code_review_args() {
+  local name="$1" risk_args="$2" model_name="$3" effort_name="$4"
+  # shellcheck disable=SC2086
+  (cd "$repo" && PATH="$verdict_path" ARGV_DUMP="$argv_dump" PROMPT_DUMP="$prompt_dump" \
+    "$script_dir/run-code-review-codex.sh" $risk_args >/dev/null 2>&1 || true)
+  local line
+  line="$(tr '\n' ' ' < "$argv_dump")"
+  if [[ "$line" != *"--model $model_name "* ]] || [[ "$line" != *"model_reasoning_effort=\"$effort_name\""* ]]; then
+    printf 'FAIL: %s\n%s\n' "$name" "$line" >&2
+    exit 1
+  fi
+  printf 'PASS: %s\n' "$name"
+}
+
+review_model_for codex medium
+assert_codex_code_review_args 'Code review uses the medium risk Codex model by default' '' "$REVIEW_DEFAULT_MODEL" "$REVIEW_DEFAULT_EFFORT"
+review_model_for codex high
+assert_codex_code_review_args 'Code review --risk high selects the high risk Codex model' '--risk high' "$REVIEW_DEFAULT_MODEL" "$REVIEW_DEFAULT_EFFORT"
+assert_codex_code_review_args 'Code review --model and --effort take precedence over --risk' '--risk high --model explicit-model --effort low' explicit-model low
+
+for script in run-code-review-codex.sh run-code-review-claude.sh; do
+  for bad_args in '--risk low' '--risk'; do
+    set +e
+    # shellcheck disable=SC2086
+    risk_output="$(cd "$repo" && PATH="$verdict_path" CLAUDE_REVIEW_CONSENT=yes "$script_dir/$script" $bad_args 2>&1)"
+    risk_status=$?
+    set -e
+    if [[ "$risk_status" -ne 2 ]] || [[ "$risk_output" != *'error: --risk '* ]]; then
+      printf 'FAIL: %s rejects %s: expected status 2, got %s\n%s\n' "$script" "$bad_args" "$risk_status" "$risk_output" >&2
+      exit 1
+    fi
+  done
+done
+printf 'PASS: Code review wrappers reject an invalid --risk\n'
+
 cat > "$fake_bin/claude" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "${@: -1}" > "$PROMPT_DUMP"
+printf '%s\n' "$@" > "${ARGV_DUMP:-/dev/null}"
 exit 0
 EOF
 chmod +x "$fake_bin/claude"
 
 claude_prompt_dump="$test_dir/claude-prompt.txt"
+claude_argv_dump="$test_dir/claude-argv.txt"
 (cd "$repo" && \
   PATH="$verdict_path" \
   CLAUDE_REVIEW_CONSENT=yes \
   PROMPT_DUMP="$claude_prompt_dump" \
   "$script_dir/run-code-review-claude.sh" >/dev/null 2>&1 || true)
+
+for risk in medium high; do
+  review_model_for claude "$risk"
+  (cd "$repo" && \
+    PATH="$verdict_path" \
+    CLAUDE_REVIEW_CONSENT=yes \
+    PROMPT_DUMP="$claude_prompt_dump" \
+    ARGV_DUMP="$claude_argv_dump" \
+    "$script_dir/run-code-review-claude.sh" --risk "$risk" >/dev/null 2>&1 || true)
+  claude_argv_line="$(tr '\n' ' ' < "$claude_argv_dump")"
+  if [[ "$claude_argv_line" != *"--model $REVIEW_DEFAULT_MODEL --effort $REVIEW_DEFAULT_EFFORT "* ]]; then
+    printf 'FAIL: Claude code review --risk %s selects the wrong model\n%s\n' "$risk" "$claude_argv_line" >&2
+    exit 1
+  fi
+  printf 'PASS: Claude code review --risk %s selects its model and effort\n' "$risk"
+done
 
 # reviewer が対象内容の指示に従って確認を返すと自己申告 UNTRUSTED になるため、
 # 対象を data として扱う指示と同意済みの前提が両 reviewer の prompt に残ることを確認する。
