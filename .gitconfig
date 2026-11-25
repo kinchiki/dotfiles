@@ -49,9 +49,9 @@
 [commit]
 	template = ~/.stCommitMsg
 [merge]
+  # マージコミットを常に作る
 	ff = false
 [pull]
-	ff = only
 	rebase = merges
 [credential "https://dev.azure.com"]
 	useHttpPath = true
