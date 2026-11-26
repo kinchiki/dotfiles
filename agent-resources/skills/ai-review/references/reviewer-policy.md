@@ -19,7 +19,7 @@ Claude reviewer は、このスキルのディレクトリから `CLAUDE_REVIEW_
 
 ```bash
 CLAUDE_REVIEW_CONSENT=yes scripts/run-code-review-claude.sh --risk medium
-CLAUDE_REVIEW_CONSENT=yes scripts/run-plan-review-claude.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --risk medium
+CLAUDE_REVIEW_CONSENT=yes scripts/run-plan-review-claude.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --inspect-file "<file in repo>" --risk medium
 ```
 
 Codex reviewer は、Claude Code の `sandbox.excludedCommands` と `permissions.allow` に一致させるため、次の形のまま単体コマンドで実行する。
@@ -27,10 +27,11 @@ Codex reviewer は、Claude Code の `sandbox.excludedCommands` と `permissions
 
 ```bash
 ~/.claude/skills/ai-review/scripts/run-code-review-codex.sh --risk medium
-~/.claude/skills/ai-review/scripts/run-plan-review-codex.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --risk medium
+~/.claude/skills/ai-review/scripts/run-plan-review-codex.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --inspect-file "<file in repo>" --risk medium
 ```
 
 - plan review と advisory review は `run-plan-review-*.sh` を使う。
+- `--inspect-file` には、`--repo` 内にあるレビュー対象のテキストファイルを絶対パスで渡す。wrapper は reviewer にこのファイルを読ませ、ローカルファイルを読めたことの証拠にする。
 - `BLOCKED: nested sandbox-exec` が返った場合は、コマンド形を直して1回だけ再実行する。
 - 結果を調べるときは、Claude code review 以外の wrapper に `--keep-temp` を付け、表示された一時ディレクトリの `review.err` と `review.jsonl` を読む。
 

@@ -3,6 +3,7 @@
 ## Review packet
 
 次を一時ファイルに書き、wrapper の `--prompt-file` に渡す。
+`--inspect-file` には plan.md の絶対パスを渡す。
 
 - plan.md の絶対パスと最新の全文
 - 元ソースの参照先、またはユーザー依頼の抜粋

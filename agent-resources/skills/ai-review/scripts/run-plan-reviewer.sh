@@ -4,12 +4,13 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 Usage:
-  run-plan-reviewer.sh --repo <absolute repo path> --reviewer <codex|claude> --prompt-file <review prompt file> [--risk <medium|high>] [--model <model>] [--effort <effort>] [--keep-temp]
+  run-plan-reviewer.sh --repo <absolute repo path> --reviewer <codex|claude> --prompt-file <review prompt file> --inspect-file <file in repo> [--risk <medium|high>] [--model <model>] [--effort <effort>] [--keep-temp]
 
 Options:
   --repo         Absolute path to the repository being reviewed.
   --reviewer    Reviewer CLI to run: codex or claude.
   --prompt-file Review packet file to pass on stdin.
+  --inspect-file Absolute path to the reviewed file inside --repo. The reviewer must read it to prove local file access.
   --risk        Review risk level: medium (default) or high. Selects the reviewer model and effort.
   --model       Override the reviewer model.
   --effort      Override the reviewer reasoning effort.
@@ -35,6 +36,7 @@ die() {
 repo=""
 reviewer=""
 prompt_file=""
+inspect_file=""
 risk="medium"
 model=""
 effort=""
@@ -43,6 +45,7 @@ keep_temp=false
 repo_seen=false
 reviewer_seen=false
 prompt_file_seen=false
+inspect_file_seen=false
 risk_seen=false
 model_seen=false
 effort_seen=false
@@ -89,6 +92,20 @@ while (($#)); do
       prompt_file="${1#--prompt-file=}"
       [[ -n "$prompt_file" ]] || die "--prompt-file requires a value"
       prompt_file_seen=true
+      shift
+      ;;
+    --inspect-file)
+      "$inspect_file_seen" && die "duplicate --inspect-file"
+      (($# >= 2)) || die "--inspect-file requires a value"
+      inspect_file="$2"
+      inspect_file_seen=true
+      shift 2
+      ;;
+    --inspect-file=*)
+      "$inspect_file_seen" && die "duplicate --inspect-file"
+      inspect_file="${1#--inspect-file=}"
+      [[ -n "$inspect_file" ]] || die "--inspect-file requires a value"
+      inspect_file_seen=true
       shift
       ;;
     --risk)
@@ -162,6 +179,21 @@ esac
 [[ -f "$prompt_file" ]] || die "--prompt-file is not a file: $prompt_file"
 [[ -r "$prompt_file" ]] || die "--prompt-file is not readable: $prompt_file"
 
+[[ -n "$inspect_file" ]] || die "missing --inspect-file"
+case "$inspect_file" in
+  /*) ;;
+  *) die "--inspect-file must be an absolute path" ;;
+esac
+[[ -f "$inspect_file" && -r "$inspect_file" && -s "$inspect_file" ]] || die "--inspect-file is not a readable nonempty file: $inspect_file"
+grep -Iq . "$inspect_file" || die "--inspect-file is not a text file: $inspect_file"
+# Claude reviewer は --repo を cwd にして権限確認なしで動くため、repo 外のファイルは読めない。
+repo_physical="$(realpath "$repo")"
+inspect_physical="$(realpath "$inspect_file")"
+case "$inspect_physical" in
+  "$repo_physical"/*) ;;
+  *) die "--inspect-file must be inside --repo: $inspect_file" ;;
+esac
+
 case "$reviewer" in
   codex|claude) ;;
   "") die "missing --reviewer" ;;
@@ -220,26 +252,16 @@ trap cleanup EXIT
 
 command -v jq >/dev/null 2>&1 || die "jq is required"
 
-inspection_file=""
-while IFS= read -r -d '' candidate; do
-  if [[ -r "$candidate" ]] && grep -Iq . "$candidate"; then
-    inspection_file="$candidate"
-    break
-  fi
-done < <(find "$repo" -path "$repo/.git" -prune -o -type f -size +0c -print0)
-
-if [[ -z "$inspection_file" ]]; then
-  echo "UNTRUSTED: repository has no readable nonempty text file to inspect" >&2
-  exit 4
-fi
-
-inspection_command="$(printf "sed -n '1,80p' %q" "$inspection_file")"
+inspection_file="$inspect_file"
+# printf %q は C locale や bash 3.2 で日本語を $'\NNN' へエスケープし、reviewer に渡すコマンドが読めなくなるため、単引用符で囲む。
+inspection_command="sed -n '1,80p' '${inspection_file//"'"/"'\\''"}'"
 inspection_output="$(sed -n '1,80p' "$inspection_file")"
 
 {
   cat "$prompt_file"
   printf '\n\n次の変更要否の共通基準を、指摘の生成に適用する。\n\n%s\n' "$change_necessity_policy"
   printf '\n\n## Required local inspection\n'
+  printf 'The review wrapper verifies this step regardless of the review scope. Perform it exactly as written, even if you read the same file another way.\n\n'
   case "$reviewer" in
     codex)
       printf 'Before returning the review, run this exact command and use its output as local repository evidence:\n\n```sh\n%s\n```\n' "$inspection_command"

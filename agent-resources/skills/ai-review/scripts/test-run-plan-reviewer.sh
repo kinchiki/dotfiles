@@ -15,8 +15,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$fake_bin" "$repo"
-printf 'local repository evidence\nsecond line\n' > "$repo/target.txt"
+# 日本語・空白・単引用符を含むパスで、inspection コマンドのクォートを確かめる。
+target="$repo/plans/it's 計画/target.txt"
+mkdir -p "$fake_bin" "$(dirname "$target")"
+printf 'local repository evidence\nsecond line\n' > "$target"
+printf 'unrelated file\n' > "$repo/aaa-unrelated.txt"
 printf 'Review the plan against target.txt.\n' > "$prompt_file"
 printf '\n' >> "$prompt_file"
 cat "$script_dir/../references/test-selection-policy.md" >> "$prompt_file"
@@ -69,8 +72,8 @@ EOF
 
 chmod +x "$fake_bin/uname" "$fake_bin/codex" "$fake_bin/claude"
 
-inspection_command="$(printf "sed -n '1,80p' %q" "$repo/target.txt")"
-inspection_output="$(sed -n '1,80p' "$repo/target.txt")"
+inspection_command="sed -n '1,80p' '${target//"'"/"'\\''"}'"
+inspection_output="$(sed -n '1,80p' "$target")"
 
 run_case() {
   local name="$1"
@@ -86,7 +89,8 @@ run_case() {
     "$reviewer_script" \
       --repo "$repo" \
       --reviewer "$reviewer" \
-      --prompt-file "$prompt_file" 2>&1)"
+      --prompt-file "$prompt_file" \
+      --inspect-file "$target" 2>&1)"
   status=$?
   set -e
 
@@ -139,6 +143,11 @@ export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
 export PROMPT_DUMP="$test_dir/codex-prompt.md"
 run_case 'Codex trusts successful file inspection' 0 codex
 unset PROMPT_DUMP
+if [[ "$(<"$test_dir/codex-prompt.md")" != *"$inspection_command"* ]]; then
+  printf 'FAIL: Codex prompt must require inspection of --inspect-file\n' >&2
+  exit 1
+fi
+printf 'PASS: Codex prompt requires inspection of --inspect-file\n'
 
 export FAKE_REVIEW_OUTPUT=$'レビュー結果の概要です。\nNo findings\nREVIEW_TRUST: TRUSTED'
 run_case 'Codex accepts a trust declaration after the review body' 0 codex
@@ -160,7 +169,7 @@ export FAKE_REVIEW_EVENTS='{"type":"result","result":"No findings"}'
 run_case 'Claude rejects a nonempty response without inspection' 4 claude
 
 export FAKE_REVIEW_EVENTS="$(jq -nc \
-  --arg file "$repo/target.txt" \
+  --arg file "$target" \
   '[
     {type:"assistant",message:{content:[{type:"tool_use",name:"Read",id:"read-1",input:{file_path:$file}}]}},
     {type:"user",message:{content:[{type:"tool_result",tool_use_id:"read-1",is_error:false,content:"local repository evidence"}]}},
@@ -171,7 +180,7 @@ run_case 'Claude accepts a trust declaration after the review body' 0 claude
 unset PROMPT_DUMP
 
 export FAKE_REVIEW_EVENTS="$(jq -nc \
-  --arg file "$repo/target.txt" \
+  --arg file "$target" \
   '[
     {type:"assistant",message:{content:[{type:"tool_use",name:"Read",id:"read-1",input:{file_path:$file}}]}},
     {type:"user",message:{content:[{type:"tool_result",tool_use_id:"read-1",is_error:false,content:"local repository evidence"}]}},
@@ -183,7 +192,7 @@ export FAKE_REVIEW_EVENTS='{"type":"result","result":"BLOCKED: cannot read local
 run_case 'Claude rejects a blocked final response without inspection' 4 claude 'reviewer reported that the review is not trustworthy'
 
 export FAKE_REVIEW_EVENTS="$(jq -nc \
-  --arg file "$repo/target.txt" \
+  --arg file "$target" \
   '[
     {type:"assistant",message:{content:[{type:"tool_use",name:"Read",id:"read-1",input:{file_path:$file}}]}},
     {type:"user",message:{content:[{type:"tool_result",tool_use_id:"read-1",is_error:false,content:"local repository evidence"}]}},
@@ -230,7 +239,7 @@ run_risk_case() {
   shift 4
   local line
   PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$reviewer_script" \
-    --repo "$repo" --reviewer "$reviewer" --prompt-file "$prompt_file" "$@" >/dev/null 2>&1 || true
+    --repo "$repo" --reviewer "$reviewer" --prompt-file "$prompt_file" --inspect-file "$target" "$@" >/dev/null 2>&1 || true
   line="$(tr '\n' ' ' < "$ARGV_DUMP")"
   if [[ "$line" != *"--model $model_name "* ]] || [[ "$line" != *"$effort_name"* ]]; then
     printf 'FAIL: %s\n%s\n' "$name" "$line" >&2
@@ -262,7 +271,7 @@ for bad_args in '--risk low' '--risk=low' '--risk' '--risk high --risk high'; do
   set +e
   # shellcheck disable=SC2086
   risk_output="$(PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$reviewer_script" \
-    --repo "$repo" --reviewer codex --prompt-file "$prompt_file" $bad_args 2>&1)"
+    --repo "$repo" --reviewer codex --prompt-file "$prompt_file" --inspect-file "$target" $bad_args 2>&1)"
   risk_status=$?
   set -e
   if [[ "$risk_status" -ne 2 ]] || [[ "$risk_output" != *'error: '*'--risk'* ]]; then
@@ -271,3 +280,21 @@ for bad_args in '--risk low' '--risk=low' '--risk' '--risk high --risk high'; do
   fi
 done
 printf 'PASS: Plan review rejects an invalid or duplicate --risk\n'
+
+outside_file="$test_dir/outside.txt"
+printf 'outside\n' > "$outside_file"
+printf '\0binary\n' > "$repo/binary.dat"
+ln -s "$outside_file" "$repo/outside-link.txt"
+for bad_args in "" "--inspect-file plans/target.txt" "--inspect-file $outside_file" "--inspect-file $repo/outside-link.txt" "--inspect-file $repo/missing.txt" "--inspect-file $repo/binary.dat"; do
+  set +e
+  # shellcheck disable=SC2086
+  inspect_output="$(PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$reviewer_script" \
+    --repo "$repo" --reviewer codex --prompt-file "$prompt_file" $bad_args 2>&1)"
+  inspect_status=$?
+  set -e
+  if [[ "$inspect_status" -ne 2 ]] || [[ "$inspect_output" != *'error: '*'--inspect-file'* ]]; then
+    printf 'FAIL: Plan review rejects inspect args [%s]: expected status 2, got %s\n%s\n' "$bad_args" "$inspect_status" "$inspect_output" >&2
+    exit 1
+  fi
+done
+printf 'PASS: Plan review rejects a missing, relative, outside, outside-linked, absent, or binary --inspect-file\n'
