@@ -13,9 +13,17 @@ dotfiles 管理リポジトリ。`install.sh` がリポジトリ内のファイ�
 
 ## agent / skill 定義
 
-agent・skill 定義の実体は `agent-resources/` にあり、各ツール用ディレクトリ（`.claude`/`.codex`/`.agents`）から symlink して共有している。
+agent・skill 定義の実体は `agent-resources/` に置き、各ツール用ディレクトリ（`.agents`/`.claude`/`.codex`）から symlink で公開する。
 
-skill や agent 定義を作成・更新するときは、skill ファイルを直接編集せず `manage-agent-skills` スキルを使うこと。
+- Skill: `agent-resources/skills/<name>/SKILL.md`。公開先は `.agents/skills/<name>` と `.claude/skills/<name>`。
+- Agent: `agent-resources/agents/<name>/<name>.md`（canonical。Claude Code サブエージェントの frontmatter を兼ねる）と `codex.toml`。公開先は `.agents/agents/<name>.md`・`.claude/agents/<name>.md`（canonical へ）と `.codex/agents/<name>.toml`（`codex.toml` へ）。
+- `codex.toml` の `developer_instructions` は `~/.agents/agents/<name>.md` を読んで従わせる短い指示だけにし、契約本文を複製しない。
+- `<name>` は小文字英数字とハイフンだけにする。
+- skill の frontmatter は `agent-resources/skills/scripts/quick_validate.py` が許可するキーだけを使う。`scripts/` には `*.sh` だけを置く。
+- skill・agent の本文は日本語の常体で、通常の段落は1文1行で書く。
+
+作成・更新したら `agent-resources/scripts/link-agent-resource.sh <name>` を実行し、公開 symlink の作成と検証を行う。
+Claude Code の sandbox では `.claude/skills`・`.claude/agents` に書き込めないため、symlink の新規作成が必要なときはこのコマンドの実行をユーザーに依頼する。
 
 ## 調査ルール
 OpenAI API、ChatGPT、Codex、OpenAI SDK、OpenAI製品の仕様を調べる場合は、必ず `openaiDeveloperDocs` MCP を最初に使用する。
