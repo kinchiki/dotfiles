@@ -1,11 +1,11 @@
-# .gitignore_global に汎用的なものは一通り書いてある
+# 汎用的な除外パターンは .config/git/ignore に記載
 
 .venv-skill-validate/
 __pycache__/
 
 docs/plans
 .ai-local/verification/*.local.md
-.claude/skills/gh-stack/
+gh-stack/
 .agents/skills/setup-matt-pocock-skills/
 .agents/skills/grilling/
 .agents/skills/grill-with-docs/

@@ -2,7 +2,6 @@
 	name = Akito Naito
 	email = 17106187+kinchiki@users.noreply.github.com
 [core]
-	excludesfile = ~/.gitignore_global
 	editor = vim -c \"set fenc=utf-8\"
 	precomposeunicode = true
 	quotepath = false
@@ -56,7 +55,7 @@
 [credential "https://dev.azure.com"]
 	useHttpPath = true
 [include]
-	path = .gitconfig.local
+	path = ~/.gitconfig.local
 [init]
 	defaultBranch = main
 # local には email や以下を設定しておく

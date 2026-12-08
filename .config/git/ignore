@@ -40,6 +40,7 @@ Temporary Items
 # AI
 **/.claude/settings.local.json
 .ai-local/
+ai-archive/
 .claude/plans
 
 **/.claude/.cc-writes/
