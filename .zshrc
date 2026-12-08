@@ -206,6 +206,7 @@ alias gfp='git fetch --prune'
 alias gbrdelete='git branch | grep -v master | grep -v main | xargs git branch -d'
 alias gcb="git symbolic-ref --short HEAD | tr -d '\n' | pbcopy" # copy current branch
 alias gitalias="git config --list | grep '^alias\.'"
+alias update-work-repos='"$HOME/src/dotfiles/update-work-repos.sh"'
 
 disable r
 
