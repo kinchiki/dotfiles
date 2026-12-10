@@ -29,7 +29,7 @@ description: >-
 
 1. mode を選ぶ。呼び出し元が mode を指定した場合はそれを使う。対象が曖昧な場合は確認する。
    - code review: コード差分。引数なしは未コミット差分だけを対象にし、コミット済み差分はユーザーが明示した場合だけ含める。
-   - plan review: 実装プラン（plan.md）。
+   - plan review: チケットに書いた実装プラン（方針段階・詳細段階）。
    - advisory review: 設計・技術方針・アーキテクチャの判断、選択肢の比較、その他の実装以外の判断。
 2. `references/reviewer-policy.md` に従って reviewer と risk を決める。作成者を特定できない場合は確認する。
 3. 選んだ mode の reference に従って入力を用意し、`references/reviewer-policy.md` のコマンドで wrapper を実行する。
