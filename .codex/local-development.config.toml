@@ -1,0 +1,109 @@
+default_permissions = "local-development"
+approval_policy = { granular = { sandbox_approval = false, rules = true, mcp_elicitations = true, request_permissions = false, skill_approval = true } }
+approvals_reviewer = "user"
+allow_login_shell = false
+
+[features.network_proxy]
+enabled = true
+
+[apps._default]
+default_tools_approval_mode = "writes"
+
+[shell_environment_policy.filters]
+GH_TOKEN = "exclude"
+GITHUB_TOKEN = "exclude"
+AWS_ACCESS_KEY_ID = "exclude"
+AWS_SECRET_ACCESS_KEY = "exclude"
+AWS_SESSION_TOKEN = "exclude"
+
+[permissions.local-development]
+description = "Workspace editing with credential and network restrictions."
+extends = ":workspace"
+
+[permissions.local-development.workspace_roots]
+"~/src/work" = true
+
+[permissions.local-development.filesystem]
+":root" = "deny"
+":minimal" = "read"
+"/opt/homebrew/bin" = "read"
+"/opt/homebrew/Cellar" = "read"
+"/opt/homebrew/opt" = "read"
+"/opt/homebrew/etc/gitconfig" = "read"
+"/Applications/ChatGPT.app/Contents/Resources/codex-cli" = "read"
+"~/.gitconfig" = "read"
+"~/src/dotfiles/.gitconfig" = "read"
+"~/src/dotfiles/.gitignore_global" = "read"
+"~/.config/git" = "read"
+"~/.local/share/mise" = "read"
+"~/.local/state/mise" = "read"
+"~/.config/mise" = "read"
+"~/Library/Caches/mise" = "read"
+"~/.local/share/aquaproj-aqua" = "read"
+"~/.zshrc.local" = "deny"
+"~/.ssh" = "deny"
+"~/.aws" = "deny"
+"~/.gnupg" = "deny"
+"~/.config/gcloud" = "deny"
+"~/.config/gh" = "deny"
+"~/.kube" = "deny"
+"~/.docker" = "deny"
+"~/.npmrc" = "deny"
+"~/.netrc" = "deny"
+"~/.git-credentials" = "deny"
+"~/.codex/auth.json" = "deny"
+
+[permissions.local-development.filesystem.":workspace_roots"]
+# ローカルの Git 操作に必要な管理データを編集できるようにする。
+".git" = "write"
+".git/hooks" = "read"
+"**/archive/**" = "deny"
+"**/dumps/**" = "deny"
+"**/id_ecdsa" = "deny"
+"**/id_ed25519" = "deny"
+"**/id_rsa" = "deny"
+"**/.envrc" = "deny"
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.*.local" = "deny"
+"**/.env.production" = "deny"
+"**/*.private.env" = "deny"
+"**/*.key" = "deny"
+"**/*.pem" = "deny"
+"**/*.p12" = "deny"
+"**/*.pfx" = "deny"
+"**/*.jks" = "deny"
+"**/*.keystore" = "deny"
+"**/client_secret*.json" = "deny"
+"**/*service-account*.json" = "deny"
+"**/credentials.json" = "deny"
+"**/kubeconfig" = "deny"
+"**/*.tfstate" = "deny"
+"**/*.tfstate.*" = "deny"
+"**/*.tfvars" = "deny"
+"**/credentials.yml.enc" = "deny"
+"**/credentials/*.yml.enc" = "deny"
+"**/.npmrc" = "deny"
+"**/.pypirc" = "deny"
+"**/.netrc" = "deny"
+
+[permissions.local-development.network]
+enabled = true
+
+[permissions.local-development.network.domains]
+"**.openai.com" = "allow"
+"**.chatgpt.com" = "allow"
+"**.github.com" = "allow"
+"*.githubusercontent.com" = "allow"
+"*.githubcopilot.com" = "allow"
+"*.individual.githubcopilot.com" = "allow"
+"*.business.githubcopilot.com" = "allow"
+"*.enterprise.githubcopilot.com" = "allow"
+"default.exp-tas.com" = "allow"
+"npm.flatt.tech" = "allow"
+"**.npmjs.org" = "allow"
+"mise.jdx.dev" = "allow"
+"mcp.figma.com" = "allow"
+"mcp.linear.app" = "allow"
+"mcp.notion.com" = "allow"
+"mcp.sentry.dev" = "allow"
