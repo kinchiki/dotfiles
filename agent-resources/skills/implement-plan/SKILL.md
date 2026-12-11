@@ -12,8 +12,9 @@ description: >-
 
 ## Resources
 
-- `../prepare-implementation/references/ticket-template.md`: Step 0 でチケットを読む直前に「状態」「子チケット」「拘束力」を読み、承認状態の確認と、拘束項目と非拘束項目の区別に使う。チケットへ最初に書き込む前に「書き込みの確認」を、コメントする前に「コメント」を読む。
-- `../prepare-implementation/references/tracker-linear.md`: Linear のチケットを読み書きする前に読む。
+- `../prepare-implementation/references/implementation-plan.md`: Step 0 で「設計状態と再開」「子チケット」「拘束力」を読み、対象、承認状態、拘束項目を確認する。
+- `../write-ticket/SKILL.md`: チケット本文の部分更新に使う。コメントは `../write-ticket/references/ticket-template.md` の「コメント」に従う。
+- `../write-ticket/references/tracker-linear.md`: Linear のチケットを読み書きする前に読む。
 - `../ai-review/SKILL.md`: lint / test が緑になり、実際の diff が medium または high risk に分類された後にコードレビューを委譲する直前に読む。low risk では読まない。
 - `../ai-review/references/test-selection-policy.md`: Step 0 でテスト方針を抽出する直前に読む。
 - `../ai-review/references/change-necessity-policy.md`: Step 4 で review finding の対応要否を判断する前に読む。

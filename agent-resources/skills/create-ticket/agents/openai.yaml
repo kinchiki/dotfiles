@@ -1,4 +1,0 @@
-interface:
-  display_name: "Create Ticket"
-  short_description: "重複を確認してから、背景・目的と完了条件を書いたチケットを作る"
-  default_prompt: "Use $create-ticket to create a ticket with background, scope, done criteria and references after checking for duplicates."
