@@ -60,10 +60,14 @@ git status --short
 
 ### Step 2: Push and open the PR
 
-ユーザー確認後に実行する。
+ユーザー確認後、`git push` と `gh pr create` を別々のコマンド呼び出しで実行する。
+Codex では対象リポジトリをコマンドツールの作業ディレクトリに指定し、コマンドを表記どおり単独で渡す。
 
 ```bash
 git push -u origin HEAD
+```
+
+```bash
 gh pr create --base <default-branch> --title "<title>" --body "<body>" --assignee "@me"
 ```
 
