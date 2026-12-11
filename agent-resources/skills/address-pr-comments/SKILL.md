@@ -90,19 +90,18 @@ gh pr view <n-or-omit> --json number,headRefName,baseRefName,url,state,title
 
 - `must-fix`、`recommend-fix`、`recommend-skip` の表をユーザーに出し、`must-fix` と `recommend-fix` の各項目について修正または見送りの明示承認を得る。
 - `recommend-skip` は理由とともに表に含めて採否を聞かず、見送りとして扱う。ユーザーが異論を示した項目は `recommend-fix` として扱う。
-- `files_to_touch` が重ならない承認済み項目は、可能なら `task-implementer` sub-agent で並列に進める。
 - 見送った項目は理由とともに記録する。
 - 確認用の質問ツールがある場合は使い、ない場合は番号付きの短い質問で確認する。
 
 ### Step 4: Implement approved work
 
-- background の承認済み項目があれば完了を待つ。
 - ユーザーが修正を承認した項目だけを実装する。
 - 見送った項目は理由とともに報告へ記録する。
-- `files_to_touch` が重ならない項目だけ並列化する。
-- overlap がある項目は順番に実装する。
-- 各 worker は割り当てられた files だけを編集し、必要な test を追加または更新する。
-- worker は commit、branch 作成、push を行わない。
+- 同じ不具合への指摘は一つの修正にまとめ、回帰テストも同じ担当者が扱う。
+- 個別に実装・検証でき、`files_to_touch` が重ならない修正だけ、標準エージェントに並列で任せてよい。
+- 委譲時は承認済みの指摘と担当ファイルを示し、指摘から読み取れない制約があれば補う。
+- 担当者は担当外の編集が必要になったら編集前に親へ返し、コミット・ブランチ作成・push は親に任せる。
+- 親は全担当者の完了を待ち、検証結果と最終差分を承認済みの指摘に照らして確認する。
 
 ### Step 5: Run quality gate
 

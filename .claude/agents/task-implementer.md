@@ -1,1 +1,0 @@
-../../agent-resources/agents/task-implementer/task-implementer.md

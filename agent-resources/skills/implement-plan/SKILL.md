@@ -58,17 +58,11 @@ description: >-
 
 ### Step 1: Implement tasks in order
 
-- 未チェックの T タスクを依存順に実装する。基本は sequential に進める。
-- リスクが low・medium で、依存を満たした ready な task が複数あり、各 task に重ならない file set を実行時に割り当てられる場合に限り、worker へ並列に委譲する。それ以外は serialize する。委譲先はその環境で公開されているかで選ぶ:
-  - `task-implementer` が公開されていればそれを使う（Claude では sub-agent、Codex では agent として公開されている場合）。
-  - `task-implementer` が無い環境では、その環境の標準 worker（sub-agent 相当）を使う。
-  - どちらの worker 機構も使えない環境: 委譲せず orchestrator が **逐次実行**する。
-  - worker brief は承認済みプランの task を実コードに合わせて具体化したものにし、task の範囲を広げない。
-  - worker brief には task 名、intent、期待する成果とタスクの完了条件、task が従う決定と設計、「変更範囲」の制約、実行時に割り当てた file set、追加・更新する test、`test-selection-policy.md`、local convention を含める。
-  - worker は commit、branch 作成、チケットの更新を行わない。
-  - 委譲の前後で `git status --short` と `git diff` を比較して worker が変更した file を特定し、割り当てた file set の外の変更がある場合は、その task を完了にせずに原因を確認する。
-  - worker が file set の不足で `status: blocked` を返し、追加する file が拘束項目を変えない場合は、file set を広げて再委譲するか orchestrator が実装する。
-  - それ以外の `status: blocked` または `needs-strong-implementer` の場合は、その task を完了にせず、serialize するかユーザーに確認する。
+- 親エージェントが未チェックの T タスクを依存順に実装・検証する。
+- 依存を満たした low・medium risk のタスクを個別に実装・検証でき、編集するファイルが重ならない場合だけ、標準エージェントに並列で任せてよい。
+- 委譲時はチケットの対象タスクと担当ファイルを示し、タスクから読み取れない制約があれば補う。
+- 担当者は修正とそのテストをまとめて扱い、担当外の編集が必要になったら編集前に親へ返す。
+- 担当者は変更ファイルと検証結果を親に報告し、ブランチ作成・コミット・チケット更新は親が行う。
 
 ### Step 2: Run targeted checks and mark tasks done
 
