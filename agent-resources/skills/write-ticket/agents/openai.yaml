@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write Ticket"
+  short_description: "チケットを起票し、調査結果や決定事項を既存の本文に反映する"
+  default_prompt: "Use $write-ticket to create a ticket or update the relevant sections of an existing ticket."

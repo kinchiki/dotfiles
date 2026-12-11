@@ -33,7 +33,7 @@ GitHub は次の形式を認識する。
 
 プランの書き込み先は、入力元のチケットにする。
 
-Linear では `tracker-linear.md` に従い、本文とコメントを読み、要件に関係する親チケット、子チケット、project / milestone を確認する。
+Linear では `../../write-ticket/references/tracker-linear.md` に従い、本文とコメントを読み、要件に関係する親チケット、子チケット、project / milestone を確認する。
 
 GitHub では `gh` CLI を優先する。
 
@@ -58,7 +58,7 @@ title、body、body に記載された各 URL、comments、labels、linked issue
 - 前提と未解決事項
 
 依頼が別 skill、local file、または repo 内概念を指す場合は、Step 2 で該当ファイルとコードベースを調査する。
-抽出した内容から `../../create-ticket/SKILL.md` に従ってチケットを作り、以降はそのチケットに書く。
+抽出した内容から `../../write-ticket/SKILL.md` に従ってチケットを作り、以降はそのチケットに書く。
 
 ## 入力要約と完了条件
 

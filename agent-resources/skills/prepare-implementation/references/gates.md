@@ -28,7 +28,7 @@ G2 の前:
 reviewer には `../../ai-review/references/plan-review.md` に従ってチケットのスナップショットを渡し、元ソースの参照先または依頼の抜粋、調査した path と既存 pattern、「AIレビュー」で見送り済みの指摘も渡す。
 reviewer と risk は `../../ai-review/references/reviewer-policy.md` に従って決め、model / effort は `../../ai-review/scripts/review-models.sh` の対応を示す。
 `UNTRUSTED` または `BLOCKED` の場合は `../../ai-review/references/reviewer-policy.md` に従い、結果と原因を示して同じ reviewer を再実行するかを確認する。
-結果は `ticket-template.md` に従って「AIレビュー」に書く。方針レビューの結果は Step 5 で詳細を書くときに書く。
+結果は `../../write-ticket/references/ticket-template.md` に従って「AIレビュー」に書く。方針レビューの結果は Step 5 で詳細を書くときに書く。
 2回目以降のレビューは、理由と前回からの変更点を示してユーザーの確認を得てから実行する。
 
 ## 指摘の採否
@@ -107,4 +107,4 @@ low・medium では詳細レビューを行わない。
 ```
 
 - 反映が反映案と異なる場合、または人間向け部分が実質的に変わった場合は、変更点を示して方針レビューをやり直すかを確認し、最終承認は改めて聞く。
-- 最終承認を得たら状態を `approved（日付）` にし、選ばれた経路で SKILL.md の Step 7 に進む。
+- 最終承認を得たら設計状態を `approved（日付）` にし、選ばれた経路で SKILL.md の Step 7 に進む。
