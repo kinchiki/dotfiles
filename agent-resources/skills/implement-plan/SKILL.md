@@ -17,7 +17,6 @@ description: >-
 - `../write-ticket/references/tracker-linear.md`: Linear のチケットを読み書きする前に読む。
 - `../ai-review/SKILL.md`: lint / test が緑になり、実際の diff が medium または high risk に分類された後にコードレビューを委譲する直前に読む。low risk では読まない。
 - `../ai-review/references/test-selection-policy.md`: Step 0 でテスト方針を抽出する直前に読む。
-- `../ai-review/references/change-necessity-policy.md`: Step 4 で review finding の対応要否を判断する前に読む。
 
 ## Hard constraints
 
@@ -81,9 +80,10 @@ description: >-
 ### Step 4: Run independent review for medium/high risk
 
 - medium・high risk の場合だけ `../ai-review/SKILL.md` を読み、未コミット差分を code review mode でレビューする。
-- ai-review へ実装した AI、risk、目的、完了条件、lint / test 結果、特別なリスクを渡す。
-- ai-review は差分を編集せず、reviewer、信頼性判定、finding を返す。
-- orchestrator が `../ai-review/references/change-necessity-policy.md` と実コードに照らして全 finding を評価し、必須修正・任意改善・対応不要を判定する。
+- ai-review へ、対象差分に関係するチケットの目的・完了条件・維持すべき挙動を出典とともに渡す。
+  実装した AI、risk、lint / test 結果、特別なリスクも渡す。
+- ai-review が返した finding の評価と根拠を採否の判断に使う。
+  新しい根拠がある指摘だけ再評価する。
 - 元の severity と finding を保持し、全 finding を対象、根拠、共通基準による評価、対応推奨とともにユーザーへ提示する。
 - 必須修正・任意改善と評価した finding と、reviewer が P1 とした finding は、各 finding について修正または見送りの明示承認を得る。
 - 対応不要と評価した P2・P3 の finding は採否を聞かず、見送りとして扱う。ユーザーが異論を示した finding は、承認が必要な finding として扱う。

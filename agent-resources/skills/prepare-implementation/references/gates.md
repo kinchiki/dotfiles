@@ -25,7 +25,7 @@ G2 の前:
 
 方針レビューと詳細レビューに共通する。
 `../../ai-review/SKILL.md` を読み、plan review mode で段階（方針 | 詳細）を指定して実行する。
-reviewer には `../../ai-review/references/plan-review.md` に従ってチケットのスナップショットを渡し、元ソースの参照先または依頼の抜粋、調査した path と既存 pattern、「AIレビュー」で見送り済みの指摘も渡す。
+reviewer への入力は `../../ai-review/references/plan-review.md` に従い、チケット本文のスナップショットと、本文にない判断材料を渡す。
 reviewer と risk は `../../ai-review/references/reviewer-policy.md` に従って決め、model / effort は `../../ai-review/scripts/review-models.sh` の対応を示す。
 `UNTRUSTED` または `BLOCKED` の場合は `../../ai-review/references/reviewer-policy.md` に従い、結果と原因を示して同じ reviewer を再実行するかを確認する。
 結果は `../../write-ticket/references/ticket-template.md` に従って「AIレビュー」に書く。方針レビューの結果は Step 5 で詳細を書くときに書く。
@@ -33,7 +33,8 @@ reviewer と risk は `../../ai-review/references/reviewer-policy.md` に従っ�
 
 ## 指摘の採否
 
-`../../ai-review/references/change-necessity-policy.md` を読み、元の severity と finding を保持して、各指摘の評価と採用・見送りを判断する。
+ai-review が返した severity、finding、評価と根拠を使い、採用・見送りを判断する。
+新しい根拠がある指摘だけ再評価する。
 
 次のいずれかに当たる指摘は、1件ずつユーザーに採否を聞く。
 

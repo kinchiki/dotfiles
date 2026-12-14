@@ -32,12 +32,15 @@ Codex reviewer は、Claude Code の `sandbox.excludedCommands` と `permissions
 
 - plan review と advisory review は `run-plan-review-*.sh` を使う。
 - `--inspect-file` には、`--repo` 内にあるレビュー対象のテキストファイルを絶対パスで渡す。wrapper は reviewer にこのファイルを読ませ、ローカルファイルを読めたことの証拠にする。
+- 提供資料だけの advisory review に限り、`--inspect-file` の代わりに `--packet-only` を渡す。
 - `BLOCKED: nested sandbox-exec` が返った場合は、コマンド形を直して1回だけ再実行する。
 - 結果を調べるときは、Claude code review 以外の wrapper に `--keep-temp` を付け、表示された一時ディレクトリの `review.err` と `review.jsonl` を読む。
 
 ## Trust
 
-- `TRUSTED` は、wrapper が reviewer の実行とローカルファイルの読み取りを確認できたことだけを示す。finding や結論の正しさは保証しないため、各 finding は実コードに照らして評価する。
+- 通常の `TRUSTED` は reviewer の実行と対象の読み取り証跡を確認したことを示す。
+  `--packet-only` では、資料を入力して reviewer が正常終了し、有効な信頼宣言を返したことを示す。
+  各 finding の妥当性は対象のコードや資料に照らして評価する。
 - `UNTRUSTED`、または exit 7（読み取りに成功したのに reviewer が自己申告で停止した）の場合は、自動で再実行しない。結果と原因を示し、同じ reviewer を再実行するかユーザーに確認する。承認された場合だけ1回再実行する。
 - `BLOCKED` の場合は、原因を報告して停止する。
 - reviewer の severity はそのまま保持し、対応要否は `change-necessity-policy.md` で別に判断する。採否と作業の停止条件は呼び出し元の workflow に従う。

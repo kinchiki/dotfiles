@@ -127,7 +127,7 @@ export FAKE_REVIEW_OUTPUT='BLOCKED: cannot read local files'
 export FAKE_REVIEW_EVENTS='{"type":"item.completed","item":{"type":"command_execution","command":"pwd","aggregated_output":"'"$repo"'\n","exit_code":0}}'
 run_case 'Codex rejects a blocked final response without inspection' 4 codex 'reviewer reported that the review is not trustworthy'
 
-export FAKE_REVIEW_EVENTS="$(jq -nc \
+FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg command "$inspection_command" \
   --arg output "$inspection_output" \
   '{type:"item.completed",item:{type:"command_execution",command:$command,aggregated_output:($output + "\n"),exit_code:0}}')"
@@ -159,7 +159,7 @@ export FAKE_REVIEW_OUTPUT=$'レビュー結果の概要です。\nREVIEW_TRUST: 
 run_case 'Codex rejects multiple trust declarations as ambiguous' 4 codex 'multiple REVIEW_TRUST declarations'
 
 export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
-export FAKE_REVIEW_EVENTS="$(jq -nc \
+FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg command "$inspection_command" \
   --arg output "$inspection_output" \
   '{type:"item.completed",item:{type:"command_execution",command:$command,aggregated_output:("/Users/example/.zlogin:9: nice(5) failed: operation not permitted\n" + $output + "\n"),exit_code:0}}')"
@@ -168,7 +168,7 @@ run_case 'Codex trusts inspection output carrying login shell noise' 0 codex
 export FAKE_REVIEW_EVENTS='{"type":"result","result":"No findings"}'
 run_case 'Claude rejects a nonempty response without inspection' 4 claude
 
-export FAKE_REVIEW_EVENTS="$(jq -nc \
+FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg file "$target" \
   '[
     {type:"assistant",message:{content:[{type:"tool_use",name:"Read",id:"read-1",input:{file_path:$file}}]}},
@@ -179,7 +179,7 @@ export PROMPT_DUMP="$test_dir/claude-prompt.md"
 run_case 'Claude accepts a trust declaration after the review body' 0 claude
 unset PROMPT_DUMP
 
-export FAKE_REVIEW_EVENTS="$(jq -nc \
+FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg file "$target" \
   '[
     {type:"assistant",message:{content:[{type:"tool_use",name:"Read",id:"read-1",input:{file_path:$file}}]}},
@@ -191,7 +191,7 @@ run_case 'Claude separates a self-blocked response from unreadable files' 7 clau
 export FAKE_REVIEW_EVENTS='{"type":"result","result":"BLOCKED: cannot read local files"}'
 run_case 'Claude rejects a blocked final response without inspection' 4 claude 'reviewer reported that the review is not trustworthy'
 
-export FAKE_REVIEW_EVENTS="$(jq -nc \
+FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg file "$target" \
   '[
     {type:"assistant",message:{content:[{type:"tool_use",name:"Read",id:"read-1",input:{file_path:$file}}]}},
@@ -229,7 +229,7 @@ source "$script_dir/review-models.sh"
 
 export ARGV_DUMP="$test_dir/argv.txt"
 export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
-export FAKE_REVIEW_EVENTS="$(jq -nc \
+FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg command "$inspection_command" \
   --arg output "$inspection_output" \
   '{type:"item.completed",item:{type:"command_execution",command:$command,aggregated_output:($output + "\n"),exit_code:0}}')"
@@ -259,6 +259,7 @@ done
 # plan mode は classifier や user settings の allow 規則が通したコマンドを実行するため、read-only を保つ flag を確認する。
 claude_argv="$(tr '\n' ' ' < "$ARGV_DUMP")"
 if [[ "$claude_argv" != *'--restricted '* ]] \
+  || [[ "$claude_argv" != *'--no-session-persistence '* ]] \
   || [[ "$claude_argv" != *'--tools Read,Grep,Glob,Bash '* ]] \
   || [[ "$claude_argv" != *'--permission-mode dontAsk '* ]] \
   || [[ "$claude_argv" == *'--permission-mode plan'* ]]; then
@@ -298,3 +299,23 @@ for bad_args in "" "--inspect-file plans/target.txt" "--inspect-file $outside_fi
   fi
 done
 printf 'PASS: Plan review rejects a missing, relative, outside, outside-linked, absent, or binary --inspect-file\n'
+
+for reviewer in codex claude; do
+  export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
+  FAKE_REVIEW_EVENTS="$(jq -nc --arg result "$FAKE_REVIEW_OUTPUT" '{type:"result",result:$result}')"
+  packet_review="$script_dir/run-plan-review-$reviewer.sh"
+  output="$(PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$packet_review" \
+    --repo "$repo" --prompt-file "$prompt_file" --packet-only)"
+  [[ "$output" == *'提供資料のみ'* ]]
+  status=0
+  PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$packet_review" --repo "$repo" --prompt-file "$prompt_file" \
+    --packet-only --inspect-file "$target" >/dev/null 2>&1 || status=$?
+  [[ "$status" == 2 ]]
+  export FAKE_REVIEW_OUTPUT='BLOCKED: insufficient evidence'
+  FAKE_REVIEW_EVENTS="$(jq -nc --arg result "$FAKE_REVIEW_OUTPUT" '{type:"result",result:$result}')"
+  status=0
+  PATH="$test_path" CLAUDE_REVIEW_CONSENT=yes "$packet_review" --repo "$repo" --prompt-file "$prompt_file" \
+    --packet-only >/dev/null 2>&1 || status=$?
+  [[ "$status" == 4 ]]
+  printf 'PASS: %s packet-only advisory review reports its scope and respects self-blocks\n' "$reviewer"
+done
