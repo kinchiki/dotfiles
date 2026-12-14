@@ -33,7 +33,11 @@ description: >-
    - advisory review: 設計・技術方針・アーキテクチャの判断、選択肢の比較、その他の実装以外の判断。
 2. `references/reviewer-policy.md` に従って reviewer と risk を決める。作成者を特定できない場合は確認する。
 3. 選んだ mode の reference に従って入力を用意し、`references/reviewer-policy.md` のコマンドで wrapper を実行する。
-4. `references/change-necessity-policy.md` で各 finding を必須修正・任意改善・対応不要に評価し、元の severity と finding に評価と根拠を添える。
+   チケットがレビューの根拠なら、入力を用意する側が本文と判断に関わるコメントを読み、該当箇所を出典の URL とともに reviewer へ渡す。
+   子チケットが親の完了条件や決定を参照する場合は、その箇所も含める。
+   呼び出し元が取得済みの最新の内容は再利用し、足りない箇所を利用可能な connector や CLI で取得する。
+   必要な資料を取得できない場合は、レビューで判断できない点を明示する。
+4. `references/change-necessity-policy.md` で各 finding を必須修正・任意改善・対応不要に評価し、元の severity と finding に対象の実コードや資料に照らした評価と根拠を添える。
 
 ## Output
 
