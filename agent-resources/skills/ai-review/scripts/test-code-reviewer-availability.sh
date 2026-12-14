@@ -221,6 +221,7 @@ done
 
 # plan mode は classifier や user settings の allow 規則が通したコマンドを実行するため、read-only を保つ flag を確認する。
 if [[ "$claude_argv_line" != *'--restricted '* ]] \
+  || [[ "$claude_argv_line" != *'--no-session-persistence '* ]] \
   || [[ "$claude_argv_line" != *'--tools Read,Grep,Glob,Bash '* ]] \
   || [[ "$claude_argv_line" != *'--permission-mode dontAsk '* ]] \
   || [[ "$claude_argv_line" == *'--permission-mode plan'* ]]; then
@@ -400,33 +401,24 @@ run_verdict_case \
   "$script_dir/run-code-review-codex.sh" \
   'TRUSTED'
 
-# 未追跡ファイルだけの差分では `git diff` に patch が現れないため、判定を落とさない。
+# 未追跡ファイルだけの差分でも、対象の patch を取得したことを要求する。
 cat > "$fake_bin/git" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
-  status)
-    printf '?? untracked.txt\n'
-    ;;
-  diff)
-    case "$2" in
-      --name-only)
-        ;;
-      *)
-        printf ' untracked.txt | 1 +\n'
-        ;;
-    esac
-    ;;
+  status) printf '?? untracked.txt\n' ;;
+  ls-files) printf 'untracked.txt\n' ;;
 esac
 EOF
 chmod +x "$fake_bin/git"
 cp "$fake_bin/git" "$test_dir/git-untracked"
-
-export FAKE_REVIEW_EVENTS='{"type":"item.completed","item":{"type":"command_execution","command":"cat untracked.txt","aggregated_output":"new file\n","exit_code":0}}'
-run_verdict_case \
-  'Code review trusts an untracked-only review without patch evidence' \
-  0 \
-  "$script_dir/run-code-review-codex.sh" \
-  'TRUSTED'
+untracked_command="git diff --no-index --no-prefix -- /dev/null untracked.txt || test \$? -eq 1"
+untracked_patch=$'diff --git untracked.txt untracked.txt\nnew file mode 100644\n'
+export FAKE_REVIEW_EVENTS='{"type":"item.completed","item":{"type":"command_execution","command":"pwd","aggregated_output":"/repo","exit_code":0}}'
+run_verdict_case 'Codex rejects an unrelated command for untracked files' 4 \
+  "$script_dir/run-code-review-codex.sh" 'did not demonstrate local diff inspection'
+FAKE_REVIEW_EVENTS="$(jq -nc --arg cmd "$untracked_command" --arg out "$untracked_patch" \
+  '{type:"item.completed",item:{type:"command_execution",command:$cmd,aggregated_output:$out,exit_code:0}}')"
+run_verdict_case 'Codex trusts an inspected untracked patch' 0 "$script_dir/run-code-review-codex.sh" 'TRUSTED'
 
 # jq が無い環境では原因の分かる BLOCKED で停止する。
 sys_bin="$test_dir/sysbin"
@@ -499,7 +491,7 @@ run_verdict_case \
   "$script_dir/run-code-review-claude.sh" \
   'self-blocked despite successful local inspection'
 
-export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 pwd $'/repo\n')"
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 pwd $'/repo\n')"
 run_verdict_case \
   'Code review keeps a blocked Claude response without diff inspection at status 4' \
   4 \
@@ -513,28 +505,28 @@ run_verdict_case \
   "$script_dir/run-code-review-claude.sh" \
   'reviewer did not demonstrate local diff inspection'
 
-export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' "$patch_output" true)"
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' "$patch_output" true)"
 run_verdict_case \
   'Code review rejects a failed Claude diff tool result' \
   4 \
   "$script_dir/run-code-review-claude.sh" \
   'reviewer did not demonstrate local diff inspection'
 
-export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' "$patch_output" false toolu_2)"
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' "$patch_output" false toolu_2)"
 run_verdict_case \
   'Code review rejects a Claude tool result for another tool call' \
   4 \
   "$script_dir/run-code-review-claude.sh" \
   'reviewer did not demonstrate local diff inspection'
 
-export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff --name-only' $'example.txt\n')"
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff --name-only' $'example.txt\n')"
 run_verdict_case \
   'Code review rejects a Claude file list as diff inspection evidence' \
   4 \
   "$script_dir/run-code-review-claude.sh" \
   'reviewer did not demonstrate local diff inspection'
 
-export FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' $'diff --git a/other.txt b/other.txt\n')"
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 'git diff' $'diff --git a/other.txt b/other.txt\n')"
 run_verdict_case \
   'Code review rejects a Claude diff that omits the changed path' \
   4 \
@@ -543,7 +535,7 @@ run_verdict_case \
 
 # ステージ済みだけの変更では後続の `git diff` が空になるため、最後の呼び出しに絞らない。
 # tool_result の content が text block 配列の形式も受け付ける。
-export FAKE_CLAUDE_EVENTS="$(
+FAKE_CLAUDE_EVENTS="$(
   jq -nc '{type:"assistant",message:{content:[{type:"tool_use",id:"toolu_1",name:"Bash",input:{command:"git diff --cached"}}]}}'
   jq -nc --arg output "$patch_output" \
     '{type:"user",message:{content:[{type:"tool_result",tool_use_id:"toolu_1",content:[{type:"text",text:$output}]}]}}'
@@ -563,16 +555,9 @@ run_verdict_case \
   'invalid Claude event stream'
 
 cp "$test_dir/git-untracked" "$fake_bin/git"
-export FAKE_CLAUDE_EVENTS="$(claude_tool_call toolu_1 Read '{"file_path":"untracked.txt"}' $'new file\n')"
-run_verdict_case \
-  'Code review trusts an untracked-only Claude review that read a file' \
-  0 \
-  "$script_dir/run-code-review-claude.sh" \
-  'TRUSTED'
-
-export FAKE_CLAUDE_EVENTS="$(claude_tool_call toolu_1 Read '{"file_path":"untracked.txt"}' 'File does not exist.' true)"
-run_verdict_case \
-  'Code review rejects an untracked-only Claude review whose tool call failed' \
-  4 \
-  "$script_dir/run-code-review-claude.sh" \
-  'reviewer did not demonstrate local diff inspection'
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 "$untracked_command" "$untracked_patch")"
+run_verdict_case 'Claude trusts an inspected untracked patch' 0 "$script_dir/run-code-review-claude.sh" 'TRUSTED'
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 "$untracked_command" "$untracked_patch" true)"
+run_verdict_case 'Claude rejects a failed untracked diff' 4 "$script_dir/run-code-review-claude.sh" 'did not demonstrate local diff inspection'
+FAKE_CLAUDE_EVENTS="$(claude_bash_call toolu_1 pwd '/repo')"
+run_verdict_case 'Claude rejects an unrelated command for untracked files' 4 "$script_dir/run-code-review-claude.sh" 'did not demonstrate local diff inspection'

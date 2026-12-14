@@ -124,3 +124,42 @@ review_declared_status() {
     }
   ' "$review_file"
 }
+
+finish_code_review() {
+  local cli_status="$1" output="$2" errors="$3" inspected="$4"
+  local status verdict=4
+  if [[ ! -s "$output" ]]; then
+    echo "UNTRUSTED: empty review output"
+  else
+    status="$(review_declared_status "$output")"
+    case "$status" in
+      BLOCKED)
+        if [[ "$cli_status" == 0 && "$inspected" == true ]]; then
+          echo "UNTRUSTED: reviewer self-blocked despite successful local inspection"
+          verdict=7
+        else
+          echo "UNTRUSTED: reviewer reported that the review is not trustworthy"
+        fi
+        ;;
+      UNTRUSTED) echo "UNTRUSTED: reviewer reported that the review is not trustworthy" ;;
+      TRUSTED)
+        if [[ "$cli_status" != 0 ]]; then
+          echo "UNTRUSTED: reviewer exited with status $cli_status"
+        elif [[ "$inspected" == true ]]; then
+          echo "TRUSTED"
+          verdict=0
+        else
+          echo "UNTRUSTED: reviewer did not demonstrate local diff inspection"
+        fi
+        ;;
+      *) report_review_trust_format_error "$status" ;;
+    esac
+    echo "----- review -----"
+    cat "$output"
+  fi
+  if [[ "$verdict" != 0 ]]; then
+    review_retry_notice
+    [[ ! -s "$errors" ]] || cat "$errors" >&2
+  fi
+  return "$verdict"
+}
