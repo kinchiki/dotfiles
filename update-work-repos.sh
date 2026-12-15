@@ -29,6 +29,14 @@ while IFS= read -r -d '' -u 3 dir; do
   esac
 
   printf '\n[%s]\n' "$dir"
+  original_branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD)
+  if [[ -z "$original_branch" ]]; then
+    original_commit=$(git -C "$dir" rev-parse --verify HEAD) || {
+      failures+=("$dir (git rev-parse)")
+      continue
+    }
+  fi
+
   if ! git -C "$dir" switch "$branch"; then
     printf '%s: %s に切り替えられなかったためスキップします。\n' "$dir" "$branch" >&2
     failures+=("$dir (git switch)")
@@ -38,14 +46,15 @@ while IFS= read -r -d '' -u 3 dir; do
   # fetch で削除済みブランチの追跡参照も整理し、取り込むコミットがなければ pull を省略する。
   if ! git -C "$dir" fetch --prune; then
     failures+=("$dir (git fetch --prune)")
-    continue
+  elif ! git -C "$dir" merge-base --is-ancestor '@{upstream}' HEAD 2>/dev/null; then
+    git -C "$dir" pull || failures+=("$dir (git pull)")
   fi
 
-  if git -C "$dir" merge-base --is-ancestor '@{upstream}' HEAD 2>/dev/null; then
-    continue
+  if [[ -n "$original_branch" ]]; then
+    git -C "$dir" switch "$original_branch" || failures+=("$dir (git switch back)")
+  else
+    git -C "$dir" switch --detach "$original_commit" || failures+=("$dir (git switch back)")
   fi
-
-  git -C "$dir" pull || failures+=("$dir (git pull)")
 done 3< <(find "$PWD" -mindepth 1 -maxdepth 3 -type d \( -name .git -prune -o -print0 \))
 
 # 全件の処理後に、失敗したリポジトリとコマンドをまとめて表示する。
