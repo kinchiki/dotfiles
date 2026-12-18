@@ -4,7 +4,7 @@
 review_model_for() {
   case "$1/$2" in
     codex/medium) REVIEW_DEFAULT_MODEL=gpt-6.2-sol REVIEW_DEFAULT_EFFORT=medium ;;
-    codex/high) REVIEW_DEFAULT_MODEL=gpt-6.2-sol REVIEW_DEFAULT_EFFORT=high ;;
+    codex/high) REVIEW_DEFAULT_MODEL=gpt-6.3-astra REVIEW_DEFAULT_EFFORT=medium ;;
     claude/medium) REVIEW_DEFAULT_MODEL=sonnet REVIEW_DEFAULT_EFFORT=high ;;
     claude/high) REVIEW_DEFAULT_MODEL=opus REVIEW_DEFAULT_EFFORT=high ;;
     *) return 1 ;;
