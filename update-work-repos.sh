@@ -29,7 +29,8 @@ while IFS= read -r -d '' -u 3 dir; do
   esac
 
   printf '\n[%s]\n' "$dir"
-  original_branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD)
+  original_branch=$(git -C "$dir" symbolic-ref --quiet HEAD)
+  original_branch=${original_branch#refs/heads/}
   if [[ -z "$original_branch" ]]; then
     original_commit=$(git -C "$dir" rev-parse --verify HEAD) || {
       failures+=("$dir (git rev-parse)")
@@ -46,8 +47,20 @@ while IFS= read -r -d '' -u 3 dir; do
   # fetch で削除済みブランチの追跡参照も整理し、取り込むコミットがなければ pull を省略する。
   if ! git -C "$dir" fetch --prune; then
     failures+=("$dir (git fetch --prune)")
-  elif ! git -C "$dir" merge-base --is-ancestor '@{upstream}' HEAD 2>/dev/null; then
-    git -C "$dir" pull || failures+=("$dir (git pull)")
+  elif ! git -C "$dir" merge-base --is-ancestor '@{upstream}' HEAD 2>/dev/null &&
+    ! git -C "$dir" pull; then
+    failures+=("$dir (git pull)")
+  elif merged_branches=$(git -C "$dir" for-each-ref --merged='@{upstream}' \
+    --format='%(if)%(worktreepath)%(then)%(else)%(refname:lstrip=2)%(end)' refs/heads/); then
+    while IFS= read -r merged_branch; do
+      case "$merged_branch" in
+        ''|main|master|develop|"$original_branch") continue ;;
+      esac
+      git -C "$dir" branch -d -- "$merged_branch" ||
+        failures+=("$dir (git branch -d $merged_branch)")
+    done <<< "$merged_branches"
+  else
+    failures+=("$dir (git for-each-ref --merged)")
   fi
 
   if [[ -n "$original_branch" ]]; then
