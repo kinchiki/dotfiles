@@ -14,13 +14,18 @@
 
 ## Run
 
-Claude reviewer は、このスキルのディレクトリから `CLAUDE_REVIEW_CONSENT=yes` を付けて実行する。
+Codex から Claude reviewer を起動するときは、dotfiles 内の wrapper を使う。
+`local-development` ではログインシェルを起動しないため、ネイティブ版の `claude` と Homebrew の `git`・`jq` が見つかるよう `PATH` を渡す。
+コードレビューは対象 repository のルートから起動する。
 スキルの起動を送信同意として扱い、ユーザーへ追加の確認を求めない。
 
 ```bash
-CLAUDE_REVIEW_CONSENT=yes scripts/run-code-review-claude.sh --risk medium
-CLAUDE_REVIEW_CONSENT=yes scripts/run-plan-review-claude.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --inspect-file "<file in repo>" --risk medium
+PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" CLAUDE_REVIEW_CONSENT=yes ~/src/dotfiles/agent-resources/skills/ai-review/scripts/run-code-review-claude.sh --risk medium
+PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" CLAUDE_REVIEW_CONSENT=yes ~/src/dotfiles/agent-resources/skills/ai-review/scripts/run-plan-review-claude.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --inspect-file "<file in repo>" --risk medium
 ```
+
+`local-development` では `~/.local/bin` と `~/.local/share/claude/versions` の読み取り許可を使って、起動用 symlink とリンク先にアクセスする。
+権限設定を変更したら、更新されたプロファイルで新しいセッションを開始する。
 
 Codex reviewer は、Claude Code の `sandbox.excludedCommands` と `permissions.allow` に一致させるため、次の形のまま単体コマンドで実行する。
 環境変数の前置、パイプ、リダイレクト、`&&`、`tee`、コマンド置換を付けず、パスを展開しない。

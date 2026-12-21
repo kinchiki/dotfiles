@@ -55,7 +55,7 @@ cleanup() {
 trap cleanup EXIT
 
 if ! command -v claude >/dev/null 2>&1; then
-  echo 'BLOCKED: required reviewer CLI is unavailable: claude' >&2
+  echo 'BLOCKED: required reviewer CLI is unavailable: claude; check PATH and access to ~/.local/bin/claude' >&2
   exit 127
 fi
 
