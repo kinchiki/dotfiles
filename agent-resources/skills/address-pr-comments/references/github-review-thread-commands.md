@@ -1,10 +1,21 @@
 # GitHub Review Thread Commands
 
-未解決のレビュー指摘を取得する Step 1 と、対応済みのインラインレビュースレッドへ返信して解決する Step 9 では、これらのコマンドを使う。
+未解決のレビュー指摘を取得する Step 1 と、対応済みのインラインレビュースレッドへ返信して解決する Step 10 では、これらのコマンドを使う。
 レビュー要約の本文は実装の入力としてだけ扱い、インラインスレッドへの返信や解決の対象にはしない。
 取得、返信、解決、書き戻しのコマンド規約については、このファイルを正典として扱う。
 
+Codex は GitHub コネクタを使い、以下の `gh` コマンドは Claude Code で使う。
+
 ## Fetch Review Threads
+
+Codex では `list_pull_request_review_threads` の `is_resolved` が false の thread について、`id`、`is_outdated` と全コメントを保持する。
+`fetch` で `https://api.github.com/repos/OWNER/REPO/pulls/N/comments?per_page=100&page=1` を必要なページまで取得する。
+各コメントの `database_id` を REST の `id` と照合し、`path`、`line`、`original_line`、`diff_hunk`、`body`、`user.login` を揃える。
+返信先は `in_reply_to_id` のない先頭コメントの数値 ID、解決対象は thread の GraphQL ID とする。
+照合できない場合は不足を報告し、対象を推測して書き込まない。
+レビュー要約は `list_pull_request_reviews` から本文のあるものを取得する。
+
+### Claude Code
 
 GraphQL の `reviewThreads` を主要な情報源として使う。
 `isResolved == false` のスレッドだけを残し、GraphQL の `id` を後続の返信・解決ステップへ引き継ぐ。
@@ -37,6 +48,9 @@ gh pr view N --json reviews --jq '.reviews[] | select(.body != "") | {author:.au
 レビュー要約の本文には返信しない。
 ユーザーが書き戻しを明示的に承認した場合を除き、`recommend-skip` のスレッドには返信しない。
 
+Codex では `reply_to_review_comment` の `comment_id` に先頭コメントの数値 ID、`comment` に承認範囲の返信本文を渡す。
+実装済みの返信本文は「対応済み」とする。
+
 ```bash
 gh api graphql -f query='
 mutation($thread:ID!,$body:String!){
@@ -48,7 +62,8 @@ mutation($thread:ID!,$body:String!){
 
 ## Resolve Replied Threads
 
-同じインラインスレッドへの返信 mutation が成功した後にだけ解決する。
+同じインラインスレッドへの返信が成功し、解決が承認されている場合だけ解決する。
+Codex では `resolve_review_thread` の `thread_id` に GraphQL ID を渡し、対象の解決状態を確認する。
 
 ```bash
 gh api graphql -f query='
