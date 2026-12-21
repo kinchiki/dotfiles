@@ -329,7 +329,9 @@
       "bundle exec rubocop *",
       "bundle exec rails db:migrate *",
       "bundle exec rails db:test:prepare",
-      "bundle exec rails routes *"
+      "bundle exec rails routes *",
+      "aws *",
+      "gcloud *"
     ]
   },
   "effortLevel": "high",
