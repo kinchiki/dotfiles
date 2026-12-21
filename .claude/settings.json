@@ -120,7 +120,6 @@
       "Edit(~/.zshrc.local)",
       "Read(~/.ssh/**)",
       "Edit(~/.ssh/**)",
-      "Read(~/.aws/**)",
       "Edit(~/.aws/**)",
       "Read(~/.netrc)",
       "Edit(~/.netrc)",
@@ -157,7 +156,8 @@
       "mcp__linear__list_issues",
       "mcp__linear__create_issue",
       "mcp__linear__update_issue",
-      "mcp__linear__list_issue_statuses"
+      "mcp__linear__list_issue_statuses",
+      "Read(~/.aws/**)"
     ],
     "additionalDirectories": [
       "~/src/work/"
