@@ -14,18 +14,43 @@
 
 ## Run
 
-Codex から Claude reviewer を起動するときは、dotfiles 内の wrapper を使う。
-`local-development` ではログインシェルを起動しないため、ネイティブ版の `claude` と Homebrew の `git`・`jq` が見つかるよう `PATH` を渡す。
-コードレビューは対象 repository のルートから起動する。
-スキルの起動を送信同意として扱い、ユーザーへ追加の確認を求めない。
+### Codex から Claude Code
+
+macOS の通常・統合ターミナルでユーザーが保護された wrapper を起動し、Codex は同じターンで結果を待つ。
+Codex のシェルから Claude を直接起動しない。
+通常運用では実行コードと結果を保護するため、`~/.codex-review/` を Codex の書き込み対象に含めない。
+Git の事前検査はサブモジュール内の設定や検査後の変更を防げないため、信頼できる作業ツリーと Git 設定でのみ実行する。
+
+1. 初回と実行側の更新時だけ、ユーザーが信頼できる dotfiles の変更を確認し、レビュー実行中でないときにターミナルで `~/src/dotfiles/agent-resources/skills/ai-review/scripts/install-claude-review.sh` を実行する。
+   実行コード、モデル定義、プロンプトと判定に必要な資料を `~/.codex-review/ai-review/` にコピーする。
+   未配置・差異がある場合は自動同期せず、更新が必要なファイルを報告する。
+   `install-claude-review.sh --diff` で配置済みファイルとの差分を確認できる。
+2. Codex は対象 repo のルートから次のいずれかで依頼を作る。
+   code は必要な場合だけ `--base <ref>` と `--context '<要件>'` を追加する。
+   plan と advisory は wrapper と同じ資料を用意する。
 
 ```bash
-PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" CLAUDE_REVIEW_CONSENT=yes ~/src/dotfiles/agent-resources/skills/ai-review/scripts/run-code-review-claude.sh --risk medium
-PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH" CLAUDE_REVIEW_CONSENT=yes ~/src/dotfiles/agent-resources/skills/ai-review/scripts/run-plan-review-claude.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --inspect-file "<file in repo>" --risk medium
+scripts=~/src/dotfiles/agent-resources/skills/ai-review/scripts
+"$scripts/prepare-claude-review.sh" code medium
+"$scripts/prepare-claude-review.sh" plan high --prompt-file "<packet file>" --inspect-file "<absolute snapshot path>"
+"$scripts/prepare-claude-review.sh" advisory medium --prompt-file "<packet file>" --packet-only
 ```
 
-`local-development` では `~/.local/bin` と `~/.local/share/claude/versions` の読み取り許可を使って、起動用 symlink とリンク先にアクセスする。
-権限設定を変更したら、更新されたプロファイルで新しいセッションを開始する。
+3. 対象、risk、送信する資料と関連コードを Claude が調査することを説明し、出力されたコマンドをそのまま、作業中にユーザーの注意を引ける通知で提示する。
+   ユーザーがターミナルでコマンドを1回実行することを送信同意とする。
+   Codex のファイル・通信制限は適用されないため、信頼できる repo でのみ使い、機密資料を含む場合は停止する。
+   ID は依頼内容に対応するが、作業ツリーや snapshot の内容は固定しないため、実行中に編集しない。
+4. 返信を待たずに `~/src/dotfiles/agent-resources/skills/ai-review/scripts/wait-claude-review.sh <ID>` を起動し、同じターンで終了まで待つ。
+   起動待ちは10分、開始検出から完了待ちは30分、確認間隔は5秒とする。
+   完了したら出力と終了コードを wrapper の結果として扱う。
+   中断や待機期限切れ（exit 124）では reviewer を起動し直さず、同じ ID で待機・回収だけを再開できる。
+   再レビューの承認後は新しい依頼を作る。
+
+依頼は `/private/tmp/ai-review-<ID>.json`、結果と診断は `~/.codex-review/results/<ID>/` に残る。
+チケット本文などが含まれ得るため、不要になった資料はユーザーが削除する。
+結果ディレクトリは二重起動防止を兼ねるため、削除時は先に対応する依頼を削除する。
+
+### Claude Code から Codex
 
 Codex reviewer は、Claude Code の `sandbox.excludedCommands` と `permissions.allow` に一致させるため、次の形のまま単体コマンドで実行する。
 環境変数の前置、パイプ、リダイレクト、`&&`、`tee`、コマンド置換を付けず、パスを展開しない。
@@ -35,11 +60,13 @@ Codex reviewer は、Claude Code の `sandbox.excludedCommands` と `permissions
 ~/.claude/skills/ai-review/scripts/run-plan-review-codex.sh --repo "<absolute repo path>" --prompt-file "<packet file>" --inspect-file "<file in repo>" --risk medium
 ```
 
+### 共通事項
+
 - plan review と advisory review は `run-plan-review-*.sh` を使う。
 - `--inspect-file` には、`--repo` 内にあるレビュー対象のテキストファイルを絶対パスで渡す。wrapper は reviewer にこのファイルを読ませ、ローカルファイルを読めたことの証拠にする。
 - 提供資料だけの advisory review に限り、`--inspect-file` の代わりに `--packet-only` を渡す。
-- `BLOCKED: nested sandbox-exec` が返った場合は、コマンド形を直して1回だけ再実行する。
-- 結果を調べるときは、Claude code review 以外の wrapper に `--keep-temp` を付け、表示された一時ディレクトリの `review.err` と `review.jsonl` を読む。
+- `BLOCKED: nested sandbox-exec` が返った場合は、Codex CLI の起動前に停止したことが明確な場合に限り、単体コマンドに直して1回だけ起動する。
+- 結果を調べるときは、Codex reviewer の wrapper に `--keep-temp` を付け、表示された一時ディレクトリの `review.err` と `review.jsonl` を読む。
 
 ## Trust
 
