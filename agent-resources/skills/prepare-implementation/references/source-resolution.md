@@ -35,14 +35,18 @@ GitHub は次の形式を認識する。
 
 Linear では `../../write-ticket/references/tracker-linear.md` に従い、本文とコメントを読み、要件に関係する親チケット、子チケット、project / milestone を確認する。
 
-GitHub では `gh` CLI を優先する。
+Codex では GitHub コネクタで Issue は `fetch_issue`、PR は `get_pr_info` から取得する。
+どちらも `fetch_issue_comments` で会話を取得し、PR の labels は `fetch_issue` で補う。
+コネクタで取得できない場合は不足情報を明示し、通常ターミナルでの取得をユーザーに依頼する。
+
+Claude Code では `gh` CLI を優先する。
 
 ```bash
 gh issue view <number> --repo <owner/repo> --comments
 gh pr view <number> --repo <owner/repo> --comments
 ```
 
-`gh` が使えない場合は、ToolSearch で GitHub MCP の read tool を探す。
+Claude Code で `gh` が使えない場合は、ToolSearch で GitHub MCP の read tool を探す。
 title、body、body に記載された各 URL、comments、labels、linked issues / PRs、完了条件を確認する。
 
 その他のタスク管理ツールでは利用可能な connector、API、または CLI を使い、本文、discussion、関連チケット、完了条件を取得する。

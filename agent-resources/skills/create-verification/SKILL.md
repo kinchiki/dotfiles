@@ -37,7 +37,9 @@ description: >-
 
 ### Step 1: Resolve the target diff
 
-- 引数が PR 番号なら `gh pr view <番号> --json title,body,number`、`gh pr diff <番号> --name-only`、`gh pr diff <番号>` を使う。
+- 引数が PR 番号なら、Codex では GitHub コネクタの `get_pr_info`、`list_pr_changed_filenames`、`get_pr_diff` で本文、変更ファイル一覧、差分を取得する。
+  差分が欠ける場合は `fetch_pr_file_patch` で補い、確認できない範囲を明示する。
+- Claude Code で PR 番号が指定された場合は `gh pr view <番号> --json title,body,number`、`gh pr diff <番号> --name-only`、`gh pr diff <番号>` を使う。
 - 引数が無ければ現在のブランチ名を取り、`git diff main...HEAD` を使う。
 - PR 番号またはブランチ名から、保存先ファイル名と既存 verification 候補を決める。
 
