@@ -133,6 +133,9 @@ review_model_for "$reviewer" "$risk" || die "--risk must be medium or high"
 
 if ! command -v "$reviewer" >/dev/null 2>&1; then
   echo "BLOCKED: required reviewer CLI is unavailable: $reviewer" >&2
+  if [[ "$reviewer" == claude ]]; then
+    echo 'Check PATH and access to ~/.local/bin/claude.' >&2
+  fi
   exit 127
 fi
 

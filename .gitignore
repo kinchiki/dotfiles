@@ -1,5 +1,8 @@
 # 汎用的な除外パターンは .config/git/ignore に記載
 
+# Codex が更新するマシン固有の設定はホームで管理する。
+/.codex/config.toml
+
 .venv-skill-validate/
 __pycache__/
 
