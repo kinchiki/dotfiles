@@ -19,6 +19,9 @@ declare -a SKIP_FILES=(
   ".DS_Store"
   ".gitignore"
   ".claude/settings.local.json"
+  # ホームの実設定を上書きせず、廃止した設定プロファイルも再リンクしない。
+  ".codex/config.toml"
+  ".codex/local-development.config.toml"
 )
 
 # symlink を張らないディレクトリ
