@@ -138,6 +138,7 @@ Commit URL は PR URL に対する commit URL にする。
 ### Step 10: Reply and resolve review threads
 
 - Step 6 で reply が承認された実装済みまたは見送りの inline review thread ごとに reply する。
+- 返信本文の先頭で、そのスレッドの先頭コメントを書いた指摘者を `@` メンションする。
 - Step 6 で resolve が承認された inline review thread を、reply 成功後に resolve する。
 - reply / resolve の command、body format、実行順序、writeback 条件は `references/github-review-thread-commands.md` に従う。
 - Review summary body 由来の項目は、reply / resolve 対象なしとして report に含める。
