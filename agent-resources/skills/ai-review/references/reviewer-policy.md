@@ -10,7 +10,7 @@
 
 - auth、billing、permission、データ削除、migration、security、本番データ、広範な refactor、影響範囲不明に当たる対象は `--risk high` を渡す。advisory review では、判断の対象がこれに当たる場合に high とする。
 - それ以外は `--risk medium` を渡す。
-- model と effort は wrapper が risk から決める。
+- model と effort の既定値は wrapper が risk から決める。
 
 ## Run
 
@@ -37,6 +37,9 @@ scripts=~/src/dotfiles/agent-resources/skills/ai-review/scripts
 ```
 
 3. 対象、risk、送信する資料と関連コードを Claude が調査することを説明し、出力されたコマンドをそのまま、作業中にユーザーの注意を引ける通知で提示する。
+   ユーザーはコマンドの末尾に `--model <model>` と `--effort <effort>` を追加できる。
+   省略した項目には risk の既定値を使う。
+   回収結果の `Claude review model=... effort=...` に、Claude CLI に渡した値が出る。
    ユーザーがターミナルでコマンドを1回実行することを送信同意とする。
    Codex のファイル・通信制限は適用されないため、信頼できる repo でのみ使い、機密資料を含む場合は停止する。
    ID は依頼内容に対応するが、作業ツリーや snapshot の内容は固定しないため、実行中に編集しない。
