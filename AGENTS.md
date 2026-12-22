@@ -25,6 +25,7 @@ agent・skill 定義の実体は `agent-resources/` に置き、各ツール用�
 作成・更新したら `agent-resources/scripts/link-agent-resource.sh <name>` を実行し、公開 symlink の作成と検証を行う。
 改名・削除したときは、`.agents`・`.claude`・`.codex` に残る旧名の symlink も同じ変更で削除する。
 いずれの場合も、コミット前に `agent-resources/scripts/link-agent-resource.sh --check` が成功することを確認する。
+同じ検査を pre-commit フックでも実行する。正本は `git-hooks/pre-commit` で、`install.sh` が `.git/hooks` へコピーするため、変更後は `install.sh` を再実行する。
 Claude Code の sandbox では `.claude/skills`・`.claude/agents` に書き込めないため、symlink の新規作成が必要なときはこのコマンドの実行をユーザーに依頼する。
 
 ## 調査ルール

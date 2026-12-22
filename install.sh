@@ -169,5 +169,11 @@ for dir in .??*/; do
     done
 done
 
+# このリポジトリの Git フックを配布する。
+# symlink や core.hooksPath だと、sandbox 内から書き換えられるファイルが sandbox 外のコミット時に実行されるため、コピーする。
+mkdir -p .git/hooks
+install -m 755 git-hooks/pre-commit .git/hooks/pre-commit
+echo ".git/hooks/pre-commit"$'\t'"<- git-hooks/pre-commit"
+
 echo "===================="
 echo "complete!"
