@@ -105,6 +105,9 @@ if [[ -z "$CLAUDECODE" && -z "$CODEX_SANDBOX" ]]; then
   alias rm='rm -i'
   alias cp='cp -i'
   alias mv='mv -i'
+else
+  # prezto の directory モジュールが、既存ファイルへの > を禁止するため戻す
+  setopt CLOBBER
 fi
 
 # abridgement

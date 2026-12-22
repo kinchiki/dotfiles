@@ -182,3 +182,13 @@ zstyle ':prezto:module:prompt' theme 'pure'
 
 # Set the default session name:
 # zstyle ':prezto:module:tmux:session' name 'YOUR DEFAULT SESSION NAME'
+
+#
+# Utility
+#
+
+# 既定では rm・cp・mv・ln に -i が付く。
+# AI エージェントの非対話シェルでは確認待ちで止まるため無効にする
+if [[ -n "$CLAUDECODE" || -n "$CODEX_SANDBOX" ]]; then
+  zstyle ':prezto:module:utility' safe-ops 'no'
+fi
