@@ -43,10 +43,11 @@ query($owner:String!,$repo:String!,$pr:Int!){
 gh pr view N --repo OWNER/REPO --json reviews --jq '.reviews[] | select(.body != "") | {author:.author.login, state:.state, body:.body}'
 ```
 
-## Reply To Implemented Threads
+## Reply To Review Threads
 
+返信本文の先頭には、先頭コメントの `user.login`（REST）または `author.login`（GraphQL）を使って指摘者の `@` メンションを入れる。
 実装済みの指摘には push の反映確認後に「対応済み」と返信する。
-見送りの指摘には明示的に承認された場合だけ、下記の本文を承認済みの見送り理由に置き換えて返信する。
+見送りの指摘には明示的に承認された場合だけ、メンションに続けて承認済みの見送り理由を記載する。
 
 コネクタでは `reply_to_review_comment` の `comment_id` に先頭コメントの数値 ID、`comment` に承認範囲の返信本文を渡す。
 `gh` では次を使う。
@@ -57,7 +58,7 @@ mutation($thread:ID!,$body:String!){
   addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$thread,body:$body}){
     comment{url}
   }
-}' -F thread=THREAD_ID -f body='対応済み'
+}' -F thread=THREAD_ID -f body='@REVIEWER_LOGIN 対応済み'
 ```
 
 ## Resolve Replied Threads
