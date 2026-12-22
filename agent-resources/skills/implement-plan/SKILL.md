@@ -51,7 +51,8 @@ description: >-
   - 「設計」「変更範囲」「まれなケース」
   - lint / test コマンド（チケットが repo convention file より優先）
 - 「AIレビュー」は実装 contract として扱わない。
-- working tree が clean であることを要求する。そうでなければ停止する。
+- feature branch を新しく作る場合は、working tree が clean であることを要求する。そうでなければ停止する。
+- 既存の ticket branch で再開する場合は、ステージ済み・未ステージ・未追跡の変更がすべて対象タスクのものと確認できれば続行する。無関係な変更や、どのタスクのものか分からない変更があれば停止する。
 - 対象のチケットのステータスを着手済みにする。
 - clean な tree から feature branch を作る: `git switch -c <branch>`。ブランチ名は repo convention に従い、チケット ID を含める（Linear が PR を自動でひも付ける）。既存の ticket branch があれば再利用する。
 
