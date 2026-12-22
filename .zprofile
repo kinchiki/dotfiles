@@ -111,6 +111,9 @@ fi
 export USE_GKE_GCLOUD_AUTH_PLUGIN=True
 
 [[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+# brew shellenv は FPATH を export する。子プロセスが継承すると、zsh の更新で消えた
+# バージョン付きの関数ディレクトリを参照し続けるため、export だけを外す
+typeset +x FPATH
 
 # mise shims for non-interactive login shells (e.g. Codex)
 (( ${+commands[mise]} )) && eval "$(mise activate zsh --shims)"
