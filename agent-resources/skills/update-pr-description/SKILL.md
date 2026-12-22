@@ -31,8 +31,6 @@ PR description の方針は `../open-pr/references/pr-body-template.md` の「PR
 
 ## Hard constraints
 
-- PR 番号、`owner/repo#123`、PR URL の順で対象 PR を優先して解決する。
-- 指定がなければ current branch の PR を使う。
 - 実装と矛盾せず、共通方針を満たす既存 section は保持する。実装手順や diff から分かる情報など、冗長な説明は削除・整理する。
 - 実装と矛盾する section、古い検証結果、見出しだけ残って中身が空の section を更新または整理する。
 - 変更が不要なら書き込まない。
@@ -45,8 +43,6 @@ PR description の方針は `../open-pr/references/pr-body-template.md` の「PR
 ### Step 0: Resolve the PR
 
 - `references/pr-description-update-commands.md` を読み、実行環境に応じた方法で対象 PR を解決する。
-- current branch の PR を使う場合も、PR number と URL は明示的に確定する。
-- 現在の PR title と body を取得する。
 
 ### Step 1: Gather update context
 
