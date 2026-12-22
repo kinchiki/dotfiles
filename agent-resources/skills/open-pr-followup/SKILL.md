@@ -50,18 +50,16 @@ dirty tree は `commit-changes` に引き渡し、initial PR 作成は `open-pr`
 ### Step 1: Create PR and get identity
 
 `open-pr` を実行する。
-`scripts/poll-pr-signals.sh --pr <pr> --metadata-only` で PR URL、number、head branch、base branch を取得する。
-Script 実行不可なら `references/followup-workflow-details.md` の fallback (`gh pr view`) を使う。
+`references/followup-workflow-details.md` に従い、作成した PR の URL、番号、head と base を確定する。
 
 ### Step 2: Wait and poll
 
-`scripts/poll-pr-signals.sh` を実行し、初回 signals (checks、AI review、unresolved threads) を待つ。
-Script 実行不可なら `references/followup-workflow-details.md` の fallback を使う。
+同資料の「Wait And Poll」「Inspect Checks」に従い、CI、AI review、未解決スレッドを確認する。
 AI review が検出できなくても CI inspection は続ける。
 
 ### Step 3: Delegate follow-up work
 
-CI failure がある場合は `gh-fix-ci` に委譲する。`gh-fix-ci` が使えない環境では、`gh run view <run-id> --log-failed` で失敗ログを読み、同じ確認ポイントを守って orchestrator が修正する。
+CI failure は同資料の「Inspect Checks」に従って対応する。
 Actionable review comments がある場合は `address-pr-comments` 優先、または `gh-address-comments` に委譲する。
 委譲先には、push と GitHub writeback の前にユーザー確認を取り、`../ai-review/references/test-selection-policy.md` を適用するよう指示する。
 review 対応の委譲先には、`../ai-review/references/change-necessity-policy.md` の本文を渡し、指摘への対応要否の判断に適用するよう指示する。
@@ -75,7 +73,7 @@ review 指摘または CI failure を受けて挙動が変わる修正を行っ�
 その後、`run-verification` を実行するかスキップするかをユーザーに確認する。
 スキップが選ばれた場合は、理由を報告へ残す。
 Delegated work 以外に未コミット差分がある場合は `commit-changes` で local commit を作る。
-ユーザー確認後に push する。
+ユーザー確認後に `references/followup-workflow-details.md` の「Push Remaining Fixes」に従う。
 次 cycle のため Step 2 で再度待つ。
 
 ### Step 5: Report

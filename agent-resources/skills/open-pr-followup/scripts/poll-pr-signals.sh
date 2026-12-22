@@ -138,18 +138,25 @@ last_threads_json='[]'
 ai_review_detected=false
 ai_author_pattern="${POLL_PR_SIGNALS_AI_AUTHOR_PATTERN:-(copilot|coderabbit|openai|gpt|claude|gemini|ai[-_]?review|ai[-_]?bot|\[bot\]$)}"
 
+checks_err="$(mktemp)"
+trap 'rm -f "$checks_err"' EXIT
+
 collect_signals() {
-  # exit 0=pass, 1=fail, 8=pending — all emit JSON; anything else is a real error
-  local _checks_out _checks_rc
-  _checks_out="$(gh pr checks "$pr_ref" ${gh_args[@]+"${gh_args[@]}"} --json name,state,bucket,link,workflow,event 2>/dev/null)"
-  _checks_rc=$?
-  if [[ "$_checks_rc" -eq 0 || "$_checks_rc" -eq 1 || "$_checks_rc" -eq 8 ]]; then
-    last_checks_json="${_checks_out:-[]}"
-  else
-    last_checks_json='[]'
+  local _checks_out _checks_rc=0
+  _checks_out="$(gh pr checks "$pr_ref" ${gh_args[@]+"${gh_args[@]}"} --json name,state,bucket,link,workflow,event 2>"$checks_err")" || _checks_rc=$?
+  if [[ $_checks_rc == 1 && -z $_checks_out && $(<"$checks_err") == "no checks reported on the '"*"' branch" ]]; then
+    _checks_out='[]'
+  elif [[ -s "$checks_err" ]]; then
+    cat "$checks_err" >&2
   fi
-  last_checks_json="$(jq --arg ignored "$ignored_check" '[.[] | select(.name != $ignored)]' <<<"$last_checks_json")"
+  # Failed and pending checks can still return usable JSON.
+  case "$_checks_rc" in
+    0|1|8) ;;
+    *) return "$_checks_rc" ;;
+  esac
+  last_checks_json="$(jq -e --arg ignored "$ignored_check" 'arrays | map(select(.name != $ignored))' <<<"$_checks_out")" || die "failed to read PR checks"
   last_reviews_json="$(gh pr view "$pr_ref" ${gh_args[@]+"${gh_args[@]}"} --json reviews --jq '.reviews // []')"
+  # shellcheck disable=SC2016 # GraphQL variables are bound by gh.
   last_threads_json="$(gh api graphql -f query='query($owner:String!,$repo:String!,$pr:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$pr){ reviewThreads(first:100){ nodes{ id isResolved isOutdated } } } } }' -F owner="$owner" -F repo="$repo" -F pr="$pr_number" --jq '.data.repository.pullRequest.reviewThreads.nodes // []')"
 
   ai_review_count="$(jq --arg p "$ai_author_pattern" '[.[] | select(.author.login != null) | .author.login | ascii_downcase | select(test($p))] | length' <<<"$last_reviews_json")"

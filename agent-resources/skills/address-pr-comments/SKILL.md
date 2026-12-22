@@ -21,7 +21,7 @@ GitHub PR のレビュー指摘を、実コードに照らして直すスキル�
 
 ## Resources
 
-- `references/github-review-thread-commands.md`: Step 1 の fetch command と field contract、Step 9 の reply / resolve command と writeback 条件が必要になったら読む。
+- `references/github-review-thread-commands.md`: Step 1 の fetch command と field contract、Step 10 の reply / resolve command と writeback 条件が必要になったら読む。
 - `../ai-review/references/change-necessity-policy.md`: Step 2 の各指摘を判定する前に読む。
 - `../ai-review/references/test-selection-policy.md`: Step 2 でテスト追加を求める review 指摘を判定する直前に読む。
 - `../update-pr-description/SKILL.md`: Step 8 で PR description 更新を委譲するときに読む。
@@ -43,21 +43,11 @@ GitHub PR のレビュー指摘を、実コードに照らして直すスキル�
 
 ### Step 0: Resolve the PR
 
-- PR 番号、`owner/repo#123`、PR URL の順に優先して対象 PR を決める。
-- 指定がなければ current branch の PR を使う。
-- `owner`、`repo`、PR number を確定する。
-- `git status --porcelain` を確認する。
-- Codex では GitHub コネクタを使い、PR 未指定時は `search_prs` の `head:<branch>` で候補を絞る。
-  `get_pr_info` で head のリポジトリ、ブランチ、SHA を確認し、対象が一意に決まらなければ PR 番号を確認する。
-- Codex では対象ブランチと `git rev-parse HEAD` が PR の head と一致することを確認する。
-  別ブランチなら clean tree のときだけローカルで切り替える。
-  取得や同期が必要なら通常ターミナルでの fetch・checkout をユーザーに依頼し、一致を確認してから進む。
-- Claude Code では以下で PR を特定し、別ブランチなら clean tree のときだけ `gh pr checkout <n>` を実行する。
-
-```bash
-gh repo view --json nameWithOwner -q .nameWithOwner
-gh pr view <n-or-omit> --json number,headRefName,baseRefName,url,state,title
-```
+- `../open-pr/references/github-operations.md` の「手段の選択」「PR の特定」に従う。
+- `git status --porcelain` を確認し、別ブランチなら clean tree のときだけローカルで切り替える。
+  必要なら `gh pr checkout <PR URL>` または fetch と checkout で同期する。
+  自力で同期できない場合はユーザーに依頼する。
+- ローカルのブランチと `git rev-parse HEAD` が PR の head ブランチと SHA に一致してから進む。
 
 ### Step 1: Fetch unresolved feedback
 
@@ -137,15 +127,7 @@ gh pr view <n-or-omit> --json number,headRefName,baseRefName,url,state,title
 ### Step 9: Push
 
 - Step 6 で `push` が承認された場合だけ、PR description 更新の実行または変更不要の確認後に current PR branch に push する。
-- Codex で push が承認された場合は、承認した変更の commit 後に `git rev-parse HEAD` を記録し、対象の head リポジトリとブランチを示して通常ターミナルでの push をユーザーに依頼する。
-  push 済みなら再実行は不要とする。
-  `get_pr_info` で同じ PR の head リポジトリ、ブランチ、`head_sha` を再取得する。
-  push 対象と一致しない場合や確認できない場合は、返信・解決に進まず停止する。
-- Claude Code で push が承認された場合は以下を実行し、push 後に commit が PR 上で参照できることを確認する。
-
-```bash
-git push
-```
+- `../open-pr/references/github-operations.md` の「push と反映確認」に従い、`git push` 後に対象 PR への反映を確認する。
 
 Commit URL は PR URL に対する commit URL にする。
 
