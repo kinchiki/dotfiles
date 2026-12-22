@@ -41,7 +41,8 @@ description: >-
   コネクタでは `get_pr_info`、`list_pr_changed_filenames`、`get_pr_diff` で本文、変更ファイル一覧、差分を取得する。
   差分が欠ける場合は `fetch_pr_file_patch` で補い、確認できない範囲を明示する。
   `gh` では `gh pr view <番号> --json title,body,number`、`gh pr diff <番号> --name-only`、`gh pr diff <番号>` を使う。
-- 引数が無ければ現在のブランチ名を取り、`git diff main...HEAD` を使う。
+- 引数が無ければ現在のブランチ名を取り、`git symbolic-ref --short refs/remotes/origin/HEAD` で既定ブランチを特定して `git diff <既定ブランチ>...HEAD` を使う。
+  特定できない場合は推測せず、比較先をユーザーに確認する。
 - PR 番号またはブランチ名から、保存先ファイル名と既存 verification 候補を決める。
 
 ### Step 2: Analyze what needs manual verification

@@ -9,7 +9,7 @@ description: >-
 # update-pr-description
 
 GitHub PR の description/body を、現在の実装内容に合わせて更新するスキル。
-既存の構成をできるだけ保持し、矛盾した section だけを直す。
+既存の構成を保ち、実装・検証結果・共通方針に照らして必要な箇所だけを更新する。
 
 ## Scope
 

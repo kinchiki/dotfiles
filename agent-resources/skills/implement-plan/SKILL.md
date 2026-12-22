@@ -51,7 +51,8 @@ description: >-
   - 「設計」「変更範囲」「まれなケース」
   - lint / test コマンド（チケットが repo convention file より優先）
 - 「AIレビュー」は実装 contract として扱わない。
-- working tree が clean であることを要求する。そうでなければ停止する。
+- feature branch を新しく作る場合は、working tree が clean であることを要求する。そうでなければ停止する。
+- 既存の ticket branch で再開する場合は、ステージ済み・未ステージ・未追跡の変更がすべて対象タスクのものと確認できれば続行する。無関係な変更や、どのタスクのものか分からない変更があれば停止する。
 - 対象のチケットのステータスを着手済みにする。
 - clean な tree から feature branch を作る: `git switch -c <branch>`。ブランチ名は repo convention に従い、チケット ID を含める（Linear が PR を自動でひも付ける）。既存の ticket branch があれば再利用する。
 
@@ -75,7 +76,7 @@ description: >-
 - diff trace の後、実際の diff を分類する。
   - low: docs・comment・copy・軽微な type / test / UI 文言・style の変更 → self-review のみ。
   - medium: 通常の feature・bugfix・UI 挙動・API 隣接の変更 → 独立 review を 1 回。
-  - high: auth・billing・permission・data 削除・migration・security・production data・広範な refactor・影響範囲不明 → 独立 review。P1 / P2 修正後にもう一度 review をするかユーザーに確認する。
+  - high: auth・billing・permission・data 削除・migration・security・production data・広範な refactor・影響範囲不明 → 独立 review。P1 / P2 修正後にもう一度 review をするかユーザーに確認する（任意）。
 
 ### Step 4: Run independent review for medium/high risk
 
@@ -90,7 +91,8 @@ description: >-
 - ユーザーが修正を承認した finding だけを実装し、lint / test を再実行する。
 - 見送った finding は評価と理由を報告へ記録する。
 - レビューに関する停止条件は次のいずれかとし、該当する間は commit と PR 作成へ進まない: 承認が必要な finding の採否判断が未完了 / 修正を承認した finding の対応・検証が未完了 / 必須修正と判定した問題が未解決。必須修正の問題は見送りが承認されても停止理由に残す。
-- 修正後に再レビューが必要な場合は、再レビューの理由、前回からの変更点、レビュー対象をユーザーへ提示して明示的な確認を得てから AI review を再実行する。確認が得られない場合は再レビューを実行せず停止する。
+- 修正後に再レビューが必要な場合は、再レビューの理由、前回からの変更点、レビュー対象をユーザーへ提示して明示的な確認を得てから AI review を再実行する。
+  Step 3 の任意の再レビューをユーザーが断った場合は、その旨を報告へ記録して進む。それ以外で確認が得られない場合は、再レビューを実行せず停止する。
 - 修正後に必要な再レビューで新しい finding が返った場合も、同じ承認フローを繰り返す。
 
 ### Step 5: Update the ticket

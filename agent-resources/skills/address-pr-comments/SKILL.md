@@ -34,7 +34,7 @@ GitHub PR のレビュー指摘を、実コードに照らして直すスキル�
 - test を弱める、削除する、skip / pending にする行為は禁止する。
 - 3 回修正しても lint / test が通らない場合は停止して失敗内容を報告する。
 - すべての review finding はユーザーへ提示する。`must-fix` と `recommend-fix` は、項目ごとの修正または見送りの明示承認を得てから実装する。
-- quality gate 完了後に commit、PR description 更新、push、reply、resolve のどこまでを実行するかユーザーへ確認し、承認された操作までのみを実行する。
+- quality gate 完了後、commit せずに差分を提示し、commit、PR description 更新、push、reply、resolve のどこまでを実行するかを1回でまとめてユーザーへ確認し、承認された操作までのみを実行する。
 - PR description は、実装後の作業範囲としてユーザーが承認した場合に `update-pr-description` で状態に合わせて確認または更新し、実装と矛盾しない既存内容は保持する。
 - inline thread の reply と resolve は個別に承認範囲を確認し、対象 finding の対応方針と writeback 条件を満たす操作だけを実行する。
 - コマンド出力は全文を貼らず、判定根拠、失敗要点、commit URL、thread status だけを報告する。
@@ -106,7 +106,7 @@ GitHub PR のレビュー指摘を、実コードに照らして直すスキル�
 
 ### Step 6: Confirm post-implementation actions
 
-- quality gate の完了後、外部状態を書き換える前に、変更ファイル、テスト結果、作成予定の commit、対象 thread を要約して提示する。
+- quality gate の完了後、commit する前に、差分（変更ファイルと変更の要点）、テスト結果、作成予定の commit、対象 thread を要約して提示する。
 - 次の各操作をどこまで実行するかユーザーへ確認する: `commit`、PR description 更新、`push`、reply、resolve。
 - file change がない操作は `not applicable` として報告し、確認対象から除外する。
 
