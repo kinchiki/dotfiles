@@ -16,7 +16,6 @@ Options:
   -h, --help                      Show help.
 
 Environment variables:
-  POLL_PR_SIGNALS_IGNORED_CHECK       Overrides the default ignored check name (ci/circleci: test).
   POLL_PR_SIGNALS_AI_AUTHOR_PATTERN   Overrides the default AI reviewer author regex pattern.
 USAGE
 }
@@ -49,7 +48,6 @@ metadata_only=false
 initial_wait_seconds=300
 poll_interval_seconds=180
 max_polls=3
-ignored_check="${POLL_PR_SIGNALS_IGNORED_CHECK:-ci/circleci: test}"
 
 while (($#)); do
   case "$1" in
@@ -154,7 +152,7 @@ collect_signals() {
     0|1|8) ;;
     *) return "$_checks_rc" ;;
   esac
-  last_checks_json="$(jq -e --arg ignored "$ignored_check" 'arrays | map(select(.name != $ignored))' <<<"$_checks_out")" || die "failed to read PR checks"
+  last_checks_json="$(jq -e 'arrays' <<<"$_checks_out")" || die "failed to read PR checks"
   last_reviews_json="$(gh pr view "$pr_ref" ${gh_args[@]+"${gh_args[@]}"} --json reviews --jq '.reviews // []')"
   # shellcheck disable=SC2016 # GraphQL variables are bound by gh.
   last_threads_json="$(gh api graphql -f query='query($owner:String!,$repo:String!,$pr:Int!){ repository(owner:$owner,name:$repo){ pullRequest(number:$pr){ reviewThreads(first:100){ nodes{ id isResolved isOutdated } } } } }' -F owner="$owner" -F repo="$repo" -F pr="$pr_number" --jq '.data.repository.pullRequest.reviewThreads.nodes // []')"

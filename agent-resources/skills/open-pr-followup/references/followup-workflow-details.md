@@ -31,7 +31,6 @@ CI の一部しか確認できない場合は、不足分の確認をユーザ�
 レビューコメントより先に CI を調査する。
 
 - pass と skipped の check は、記録済みの non-blocking state として扱う。
-- `ci/circleci: test` は無視する。この check は、すべての件数、pending の待機、失敗した check の要約から除外する。
 - GitHub Actions の失敗は `gh run view <run-id> --log-failed` または利用可能なコネクタで失敗ログを取得し、原因を特定して修正する。
 - 調査できない外部 check の失敗は、URL とともに報告する。
 
