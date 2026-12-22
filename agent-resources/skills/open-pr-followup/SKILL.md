@@ -13,10 +13,10 @@ PR を作成し、初回の CI と AI レビューを確認して、必要な fo
 
 - `open-pr` で PR を作る。
 - CI と AI review / unresolved review comments を確認する。
-- CI failure は `gh-fix-ci` に委譲する。
-- review comments は `address-pr-comments` 優先、または `gh-address-comments` に委譲する。
-- 必要なら `update-pr-description` で PR description の整合性を取り直す。
-- 残った未コミット差分は `commit-changes` で commit し、ユーザー確認後に push する。
+- CI failure は `references/followup-workflow-details.md` の「Inspect Checks」に従って調査・修正する。
+- review comments は `address-pr-comments` に委譲する。
+- 必要なら push の前に `update-pr-description` で PR description の整合性を取り直す。
+- 残った未コミット差分は、ユーザー確認後に `commit-changes` で commit し、push する。
 
 ## Resources
 
@@ -31,13 +31,14 @@ PR を作成し、初回の CI と AI レビューを確認して、必要な fo
 
 - PR 作成だけなら `open-pr` で止める。
 - dirty tree は `commit-changes` に引き渡す。
-- follow-up 修正 (review 指摘・CI 失敗) の local commit は確認なしで作り、push の前にユーザー確認を取る。
-- review 指摘や CI failure を直した後に手動 verification が必要なら、commit / push 前に run / skip をユーザー確認で決める。
+- follow-up 修正 (review 指摘・CI 失敗) は commit せずに差分を提示し、commit、PR description 更新、push、reply、resolve の承認を1回の確認でまとめて取る。
+- review 指摘や CI failure を直した後に手動 verification が必要なら、run / skip も同じ確認で決め、run の場合は commit 前に実行する。
+- PR description は push の前に更新する。push で起動する AI review が古い本文を読むのを防ぐため。
 - push と GitHub writeback は確認ポイントを守る。
 - concrete PR が必要。
 - test を弱める・削除・skip する行為は禁止。
 - follow-up cycle は最大 2 回。
-- 報告は CI status、review status、失敗要点、URL、commit hash だけ。
+- コマンド出力は全文を貼らず、要点だけを報告する。
 
 ## Workflow
 
@@ -60,20 +61,24 @@ AI review が検出できなくても CI inspection は続ける。
 ### Step 3: Delegate follow-up work
 
 CI failure は同資料の「Inspect Checks」に従って対応する。
-Actionable review comments がある場合は `address-pr-comments` 優先、または `gh-address-comments` に委譲する。
-委譲先には、push と GitHub writeback の前にユーザー確認を取り、`../ai-review/references/test-selection-policy.md` を適用するよう指示する。
+Actionable review comments がある場合は `address-pr-comments` に委譲する。
+CI の修正もある場合は先に終え、未コミットのまま委譲先の確認に含める。
+委譲先には、commit、push、GitHub writeback の前にユーザー確認を取り、`../ai-review/references/test-selection-policy.md` を適用するよう指示する。
 review 対応の委譲先には、`../ai-review/references/change-necessity-policy.md` の本文を渡し、指摘への対応要否の判断に適用するよう指示する。
-review lane が `address-pr-comments` 以外の場合は、PR description 更新まで完了したか確認する。
-review lane が PR description 更新を扱わない場合は、`update-pr-description` を追加で実行する。
-各スキルが commit / push / PR description 更新 / reply / resolve を完了するまで待つ。
+挙動が変わる修正では、委譲先の確認の前に `create-verification` で既存 verification へ必要な確認を追記し、`run-verification` を実行するかスキップするかも同じ確認で聞くよう指示する。
+委譲先が承認された操作を完了するまで待つ。
+PR description 更新が承認されなかった場合は、別途実行せず残件として報告する。
 
 ### Step 4: Commit and push remaining changes
 
-review 指摘または CI failure を受けて挙動が変わる修正を行った場合は、`create-verification` で既存 verification へ必要な確認を追記する。
-その後、`run-verification` を実行するかスキップするかをユーザーに確認する。
-スキップが選ばれた場合は、理由を報告へ残す。
-Delegated work 以外に未コミット差分がある場合は `commit-changes` で local commit を作る。
-ユーザー確認後に `references/followup-workflow-details.md` の「Push Remaining Fixes」に従う。
+委譲先が扱わなかった未コミット差分がある場合だけ、次の順に進める。
+
+1. 挙動が変わる修正なら、`create-verification` で既存 verification へ必要な確認を追記する。
+2. 差分を提示し、verification の run / skip と、commit、PR description 更新、push の承認を1回の確認でまとめて取る。
+3. run が選ばれた場合は `run-verification` を実行する。問題が見つかって修正した場合は 2 からやり直す。
+4. 承認された範囲で、`commit-changes` による local commit、`update-pr-description`、`references/followup-workflow-details.md` の「Push Remaining Fixes」の順に実行する。
+
+verification のスキップが選ばれた場合は、理由を報告へ残す。
 次 cycle のため Step 2 で再度待つ。
 
 ### Step 5: Report

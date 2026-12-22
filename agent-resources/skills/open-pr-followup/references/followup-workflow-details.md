@@ -31,23 +31,22 @@ CI の一部しか確認できない場合は、不足分の確認をユーザ�
 レビューコメントより先に CI を調査する。
 
 - pass と skipped の check は、記録済みの non-blocking state として扱う。
-- `ci/circleci: test` は無視し、`gh-fix-ci` には委譲しない。この check は、すべての件数、pending の待機、失敗した check の要約から除外する。
-- GitHub Actions の失敗は `gh-fix-ci` に委譲する。
-  委譲できない場合は `gh run view <run-id> --log-failed` または利用可能なコネクタで失敗ログを取得し、同じ承認条件で修正する。
-- `gh-fix-ci` で調査できない外部 check の失敗は、URL とともに報告する。
+- `ci/circleci: test` は無視する。この check は、すべての件数、pending の待機、失敗した check の要約から除外する。
+- GitHub Actions の失敗は `gh run view <run-id> --log-failed` または利用可能なコネクタで失敗ログを取得し、原因を特定して修正する。
+- 調査できない外部 check の失敗は、URL とともに報告する。
 
 ## Integrate Follow-Up Lanes
 
 - CI failure と対応可能なレビューコメントを別々の lane に分ける。
-- レビューコメントは `address-pr-comments` に委譲する。ローカルの Skill が利用できない場合は `gh-address-comments` に委譲する。
-- review lane 自身が PR description を更新しなかった場合は、書き戻し完了を宣言する前に `update-pr-description` を別の lane として実行する。
+- レビューコメントは `address-pr-comments` に委譲する。利用できない場合は、未対応のコメントを残件として報告する。
+- PR description の更新が必要なら push の前に実行する。ユーザーが承認しなかった更新は実行せず、残件として報告する。
 - 並列化は、別々の worktree、別々の session、または重複しない file set を使う場合にだけ行う。
 - 1つの working tree でファイルが重複する場合は、作業を直列化する。
-- 各 follow-up lane は、push と GitHub writeback の前にユーザーの確認を得る。
+- 各 follow-up lane は、commit、push、GitHub writeback の前にユーザーの確認を得る。
 - review lane が既に commit、push、PR description の更新、返信、thread の解決まで行っている場合は、その結果を記録し、それらの side effect を繰り返さない。
 
 ## Push Remaining Fixes
 
-`commit-changes` がローカル commit を作成し、ユーザーが push を確認した後、review lane 以外で残っている commit にだけ使う。
+ユーザーが push を承認し、`commit-changes` による commit と必要な PR description の更新が終わった後、review lane 以外で残っている commit にだけ使う。
 
 `../../open-pr/references/github-operations.md` の「push と反映確認」に従い、`git push` 後に対象 PR への反映を確認する。
