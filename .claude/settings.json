@@ -1,5 +1,8 @@
 {
   "syncClaudeAiSkills": false,
+  "env": {
+    "CHECKPOINT_DISABLE": "1"
+  },
   "permissions": {
     "allow": [
       "Bash(codex review:*)",
