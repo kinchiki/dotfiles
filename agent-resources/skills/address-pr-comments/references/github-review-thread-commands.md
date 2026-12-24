@@ -50,7 +50,8 @@ gh pr view N --repo OWNER/REPO --json reviews --jq '.reviews[] | select(.body !=
 見送りの指摘には明示的に承認された場合だけ、メンションに続けて承認済みの見送り理由を記載する。
 
 コネクタでは `reply_to_review_comment` の `comment_id` に先頭コメントの数値 ID、`comment` に承認範囲の返信本文を渡す。
-`gh` では次を使う。
+`gh` では、返信本文を一時ファイルに書き、`-F body=@` に絶対パスを付けて渡す。
+コマンドに本文を直接書くと、バッククォートなどで sandbox の除外が外れて失敗することがある。
 
 ```bash
 gh api graphql -f query='
@@ -58,7 +59,7 @@ mutation($thread:ID!,$body:String!){
   addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$thread,body:$body}){
     comment{url}
   }
-}' -F thread=THREAD_ID -f body='@REVIEWER_LOGIN 対応済み'
+}' -F thread=THREAD_ID -F body=@BODY_FILE
 ```
 
 ## Resolve Replied Threads
