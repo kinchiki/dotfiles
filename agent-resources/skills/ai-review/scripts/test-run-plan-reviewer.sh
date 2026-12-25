@@ -123,6 +123,9 @@ export FAKE_REVIEW_OUTPUT='No findings'
 export FAKE_REVIEW_EVENTS='{"type":"item.completed","item":{"type":"command_execution","command":"pwd","aggregated_output":"'"$repo"'\n","exit_code":0}}'
 run_case 'Codex rejects an arbitrary command' 4 codex
 
+export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\n[P2] 読み取りの証跡がない指摘'
+run_case 'Codex keeps the review body without inspection evidence' 4 codex '[P2] 読み取りの証跡がない指摘'
+
 export FAKE_REVIEW_OUTPUT='BLOCKED: cannot read local files'
 export FAKE_REVIEW_EVENTS='{"type":"item.completed","item":{"type":"command_execution","command":"pwd","aggregated_output":"'"$repo"'\n","exit_code":0}}'
 run_case 'Codex rejects a blocked final response without inspection' 4 codex 'reviewer reported that the review is not trustworthy'
@@ -132,12 +135,14 @@ FAKE_REVIEW_EVENTS="$(jq -nc \
   --arg output "$inspection_output" \
   '{type:"item.completed",item:{type:"command_execution",command:$command,aggregated_output:($output + "\n"),exit_code:0}}')"
 run_case 'Codex separates a self-blocked response from unreadable files' 7 codex 'self-blocked despite successful local inspection'
+run_case 'Codex keeps the review body when the reviewer self-blocks' 7 codex 'BLOCKED: cannot read local files'
 
 export FAKE_REVIEW_OUTPUT='UNTRUSTED: empty review range'
 run_case 'Codex keeps a self-reported untrusted response at status 4' 4 codex 'reviewer reported that the review is not trustworthy'
 
 export FAKE_REVIEW_OUTPUT=$'信頼性: `UNTRUSTED`\n[P2] target.txt:7 に具体的な問題があります。'
 run_case 'Codex rejects a labeled untrusted response with a line-numbered finding' 4 codex 'reviewer reported that the review is not trustworthy'
+run_case 'Codex keeps the review body when the review is untrusted' 4 codex '[P2] target.txt:7 に具体的な問題があります。'
 
 export FAKE_REVIEW_OUTPUT=$'REVIEW_TRUST: TRUSTED\nNo findings'
 export PROMPT_DUMP="$test_dir/codex-prompt.md"

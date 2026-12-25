@@ -272,6 +272,16 @@ if [[ ! -s "$review_out" ]]; then
   exit 4
 fi
 
+# 本文がないと、呼び出し元が UNTRUSTED の理由と指摘を確認できない。
+reject_review() {
+  local exit_status="$1" reason="$2"
+  echo "UNTRUSTED: $reason" >&2
+  echo "----- review -----"
+  cat "$review_out"
+  review_retry_notice >&2
+  exit "$exit_status"
+}
+
 inspection_verified=false
 case "$reviewer:$packet_only" in
   codex:false)
@@ -325,13 +335,11 @@ esac
 # ケースと区別する。呼び出し元は原因をユーザーへ示してから再実行の要否を確認する。
 review_status="$(review_declared_status "$review_out")"
 if [[ "$inspection_verified" == true && "$review_status" == BLOCKED ]]; then
-  echo "UNTRUSTED: reviewer self-blocked despite successful local inspection" >&2
-  exit 7
+  reject_review 7 "reviewer self-blocked despite successful local inspection"
 fi
 
 if [[ "$review_status" == BLOCKED || "$review_status" == UNTRUSTED ]]; then
-  echo "UNTRUSTED: reviewer reported that the review is not trustworthy" >&2
-  exit 4
+  reject_review 4 "reviewer reported that the review is not trustworthy"
 fi
 
 case "$review_status" in
@@ -342,8 +350,7 @@ case "$review_status" in
 esac
 
 if [[ "$packet_only" == false && "$inspection_verified" == false ]]; then
-  echo "UNTRUSTED: reviewer did not demonstrate local file inspection" >&2
-  exit 4
+  reject_review 4 "reviewer did not demonstrate local file inspection"
 fi
 
 echo "TRUSTED"
